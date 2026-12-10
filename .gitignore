@@ -1,0 +1,48 @@
+# Environment & secrets (never commit real credentials)
+.env
+**/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Local runtime, uploads & middleware data
+data/
+backend/data/
+*.log
+
+# Local demo reset tool & generated demo images
+tools/
+
+# Internal dev notes, plans & ad-hoc root scripts (keep docs/images for README screenshots if needed)
+/docs/*
+!/docs/images/
+/tests/
+
+# Java / Maven
+backend/target/
+backend/.idea/
+*.iml
+
+# Python / uv / pytest / ruff / mypy
+ai-service/.venv/
+ai-service/.pytest_cache/
+ai-service/.mypy_cache/
+ai-service/.ruff_cache/
+ai-service/pip-*/
+ai-service/pytest-of-*/
+ai-service/.piptmp/
+__pycache__/
+*.py[cod]
+
+# Node / Vue
+web/node_modules/
+web/dist/
+web/.eslintcache
+temp/
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

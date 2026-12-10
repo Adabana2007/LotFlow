@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-ink: #0f172a;
+  --color-ink-soft: #1e293b;
+  --color-auction: #dc2626;
+  --color-auction-dark: #b91c1c;
+  --color-settled: #059669;
+  --color-caution: #d97706;
+}
+
+:root {
+  --el-color-primary: #0f172a;
+  --el-color-primary-light-3: #334155;
+  --el-color-primary-light-5: #64748b;
+  --el-color-primary-light-7: #cbd5e1;
+  --el-color-primary-light-8: #e2e8f0;
+  --el-color-primary-light-9: #f1f5f9;
+  --el-color-primary-dark-2: #020617;
+  --el-color-success: #059669;
+  --el-color-warning: #d97706;
+  --el-color-danger: #dc2626;
+  --el-border-color: #e2e8f0;
+  --el-border-color-light: #f1f5f9;
+  --el-border-radius-base: 8px;
+  --el-font-family: var(--font-sans);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #0f172a;
+    background-color: #f8fafc;
+    scroll-behavior: smooth;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 实时竞拍跳价脉冲动效 */
+@keyframes price-pulse {
+  0% {
+    background-color: rgba(220, 38, 38, 0.16);
+    transform: translateY(-1px);
+  }
+  100% {
+    background-color: transparent;
+    transform: translateY(0);
+  }
+}
+
+.animate-price-pulse {
+  animation: price-pulse 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-price-pulse {
+    animation: none;
+  }
+}
+
+/* AI Copilot Markdown 排版 */
+.copilot-prose {
+  font-size: 0.9375rem;
+  line-height: 1.72;
+  color: #1e293b;
+  word-break: break-word;
+}
+
+.copilot-prose p {
+  margin: 0.5rem 0;
+}
+
+.copilot-prose p:first-child {
+  margin-top: 0;
+}
+
+.copilot-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.copilot-prose ul,
+.copilot-prose ol {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.copilot-prose ul {
+  list-style-type: disc;
+}
+
+.copilot-prose ol {
+  list-style-type: decimal;
+}
+
+.copilot-prose li {
+  margin: 0.25rem 0;
+}
+
+.copilot-prose strong {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.copilot-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: #f1f5f9;
+  color: #0f172a;
+  padding: 0.12rem 0.35rem;
+  border-radius: 4px;
+}
+
+.copilot-prose pre {
+  margin: 0.75rem 0;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  overflow-x: auto;
+  font-size: 0.82rem;
+}
+
+.copilot-prose pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+.copilot-prose .citation-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 2px;
+  padding: 0 6px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.copilot-prose .citation-chip:hover {
+  border-color: #0f172a;
+  background: #0f172a;
+  color: #ffffff;
+}
+
+/* Element Plus 弹窗与开关极简覆写 */
+.el-dialog {
+  border-radius: 14px !important;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.18) !important;
+  border: 1px solid #e2e8f0;
+}
+
+.el-dialog__header {
+  border-bottom: 1px solid #f1f5f9;
+  padding: 18px 22px 14px !important;
+  margin-right: 0 !important;
+}
+
+.el-dialog__title {
+  font-weight: 600 !important;
+  color: #0f172a !important;
+  font-size: 1rem !important;
+}
+
+.el-dialog__body {
+  padding: 20px 22px !important;
+}
+
+.el-dialog__footer {
+  border-top: 1px solid #f1f5f9;
+  padding: 14px 22px !important;
+}

@@ -1,0 +1,133 @@
+spring:
+  application:
+    name: lotflow-backend
+  main:
+    # 引入 WebFlux 仅用于非阻塞 WebClient SSE 代理，应用主模型保持 Servlet MVC。
+    web-application-type: servlet
+  mvc:
+    async:
+      request-timeout: 120000
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/lotflow}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:1234}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:20}
+      minimum-idle: 2
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      username: ${REDIS_USERNAME:root}
+      password: ${REDIS_PASSWORD:1234}
+      timeout: 2s
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:root}
+    password: ${RABBITMQ_PASSWORD:1234}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
+        default-requeue-rejected: false
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: 8080
+  forward-headers-strategy: framework
+  tomcat:
+    max-http-form-post-size: 1MB
+    max-swallow-size: 1MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+  opentelemetry:
+    tracing:
+      export:
+        enabled: ${OTEL_EXPORT_ENABLED:false}
+    logging:
+      export:
+        enabled: ${OTEL_EXPORT_ENABLED:false}
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTEL_EXPORT_ENABLED:false}
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+lotflow:
+  jwt:
+    secret: ${JWT_SECRET:lotflow-local-dev-jwt-secret-123456}
+    issuer: lotflow
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+  auth-crypto:
+    totp-encryption-secret: ${LOTFLOW_TOTP_ENCRYPTION_SECRET:lotflow-local-dev-totp-encryption-secret-123456}
+  outbox:
+    relay-enabled: ${OUTBOX_RELAY_ENABLED:true}
+  http:
+    rate-limit-enabled: ${RATE_LIMIT_ENABLED:true}
+    authentication-requests: ${RATE_LIMIT_AUTH_REQUESTS:10}
+    authentication-window: 1m
+    write-requests: ${RATE_LIMIT_WRITE_REQUESTS:60}
+    write-window: 1m
+    general-requests: ${RATE_LIMIT_GENERAL_REQUESTS:180}
+    general-window: 1m
+    redis-fail-open: ${RATE_LIMIT_REDIS_FAIL_OPEN:true}
+    max-request-bytes: ${MAX_REQUEST_BYTES:1048576}
+  wallet:
+    recharge-enabled: ${WALLET_RECHARGE_ENABLED:false}
+  realtime:
+    enabled: ${REALTIME_ENABLED:true}
+  admin:
+    phone: ${ADMIN_PHONE:}
+    password: ${ADMIN_PASSWORD:}
+    nickname: ${ADMIN_NICKNAME:LotFlow Admin}
+  ai:
+    service:
+      base-url: ${AI_SERVICE_BASE_URL:http://localhost:8000}
+      internal-token: ${AI_INTERNAL_TOKEN:dev-internal-token}
+      connect-timeout: 2s
+      read-timeout: 60s
+      prompt-version: v1
+    costs:
+      models:
+        deepseek-chat:
+          input-per-million: ${DEEPSEEK_INPUT_COST_PER_MILLION:0}
+          output-per-million: ${DEEPSEEK_OUTPUT_COST_PER_MILLION:0}
+  media:
+    root: ${MEDIA_ROOT:../data/media}
+    public-base-url: ${MEDIA_PUBLIC_BASE_URL:/}
+    upload-ticket-ttl: 15m
+    read-ticket-ttl: 15m
+
+mybatis-plus:
+  global-config:
+    db-config:
+      logic-not-delete-value: "false"
+      logic-delete-value: "true"

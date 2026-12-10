@@ -1,0 +1,37 @@
+spring:
+  flyway:
+    enabled: true
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+
+management:
+  opentelemetry:
+    tracing:
+      export:
+        enabled: false
+    logging:
+      export:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+
+lotflow:
+  outbox:
+    relay-enabled: false
+  tasks:
+    commerce-delay: 3600000
+  wallet:
+    recharge-enabled: true
+  realtime:
+    enabled: false
+  http:
+    rate-limit-enabled: false
+  ai:
+    service:
+      internal-token: test-internal-token
+      connect-timeout: 2s
+      read-timeout: 15s

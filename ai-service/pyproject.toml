@@ -1,0 +1,59 @@
+[project]
+name = "lotflow-ai"
+version = "0.2.0"
+description = "LotFlow AI capability service (FastAPI + LangGraph 1.x + Milvus Hybrid RAG)"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi==0.165.1",
+  "uvicorn[standard]",
+  "sse-starlette>=2.2.0",
+  "pydantic>=2.9,<3",
+  "pydantic-settings",
+  "httpx",
+  "langchain==1.5.2",
+  "langchain-core>=1.9,<2",
+  "langchain-text-splitters",
+  "langgraph==1.2.25",
+  "langgraph-checkpoint-redis",
+  "langchain-deepseek==1.2.1",
+  "langchain-openai==1.8.6",
+  "langchain-milvus==0.4.0",
+  "langchain-redis==0.3.1",
+  "redis>=7.1",
+  "pymilvus>=3.0,<4",
+  "mcp>=1.6.0",
+  "opentelemetry-api",
+  "opentelemetry-sdk",
+  "opentelemetry-instrumentation-fastapi",
+  "opentelemetry-exporter-otlp",
+]
+
+[project.optional-dependencies]
+observability = ["langfuse>=2.50.0"]
+dev = ["pytest", "pytest-asyncio", "respx", "ruff", "mypy", "langsmith"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ai_service"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+# Milvus/Redis 客户端是进程级单例，必须与同一个事件循环绑定；
+# 每个用例新建 loop 会让复用连接报 "Event loop is closed"。
+asyncio_default_test_loop_scope = "session"
+asyncio_default_fixture_loop_scope = "session"
+testpaths = ["tests"]
+# 评测要连 Milvus、Redis 和真实模型，默认不跑；显式 pytest -m eval 才执行。
+addopts = "-m 'not eval'"
+markers = ["eval: 需要外部依赖的评测集"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.mypy]
+python_version = "3.13"
+ignore_missing_imports = true

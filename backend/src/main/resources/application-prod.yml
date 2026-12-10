@@ -1,0 +1,31 @@
+# 生产环境强制外部注入敏感密钥，禁止回退任何本地开发默认值。
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      password: ${REDIS_PASSWORD}
+  rabbitmq:
+    password: ${RABBITMQ_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+
+lotflow:
+  jwt:
+    secret: ${JWT_SECRET}
+  auth-crypto:
+    totp-encryption-secret: ${LOTFLOW_TOTP_ENCRYPTION_SECRET}
+  wallet:
+    recharge-enabled: false
+  ai:
+    service:
+      internal-token: ${AI_INTERNAL_TOKEN}

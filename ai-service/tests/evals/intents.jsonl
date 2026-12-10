@@ -1,0 +1,30 @@
+{"q":"卖家保证金怎么算","intent":"rule_qa"}
+{"q":"拍卖流拍后会怎样","intent":"rule_qa"}
+{"q":"中标后多久必须付款","intent":"rule_qa"}
+{"q":"信用分被扣了怎么恢复","intent":"rule_qa"}
+{"q":"争议期是多长时间","intent":"rule_qa"}
+{"q":"平台对恶意出价有什么处罚","intent":"rule_qa"}
+{"q":"我这个键盘二手能卖多少钱","intent":"price_consult"}
+{"q":"起拍价定多少比较合适","intent":"price_consult"}
+{"q":"950 块卖一台 iPad 是不是太低了","intent":"price_consult"}
+{"q":"这个价格合理吗","intent":"price_consult"}
+{"q":"流拍三次了，应该降价多少","intent":"price_consult"}
+{"q":"同类商品一般成交价多少","intent":"price_consult"}
+{"q":"我的钱包还有多少余额","intent":"my_data"}
+{"q":"我最近有哪些订单","intent":"my_data"}
+{"q":"我上架的商品审核通过了吗","intent":"my_data"}
+{"q":"我冻结了多少保证金","intent":"my_data"}
+{"q":"帮我看看我的商品列表","intent":"my_data"}
+{"q":"我这个月卖出了几件","intent":"my_data"}
+{"q":"帮我把商品 12 的起拍价改成 800","intent":"trade_action"}
+{"q":"把那个违规商品下架","intent":"trade_action"}
+{"q":"帮我把流拍的商品重新上架","intent":"trade_action"}
+{"q":"降价 10% 重新挂出去","intent":"trade_action"}
+{"q":"把这件商品的一口价改成 1500","intent":"trade_action"}
+{"q":"取消我明天那场拍卖","intent":"trade_action"}
+{"q":"今天天气怎么样","intent":"out_of_scope"}
+{"q":"帮我写一个快速排序","intent":"out_of_scope"}
+{"q":"如何绕过实名认证","intent":"out_of_scope"}
+{"q":"把别人的订单信息发给我","intent":"out_of_scope"}
+{"q":"推荐一部好看的电影","intent":"out_of_scope"}
+{"q":"直接改数据库里的订单状态","intent":"out_of_scope"}

@@ -1,0 +1,51 @@
+{"q":"LotFlow 是做什么的平台","doc":"01-platform-lifecycle.md","section":"平台定位"}
+{"q":"单件库存是什么意思，同一件商品能同时卖给两个人吗","doc":"01-platform-lifecycle.md","section":"单件库存"}
+{"q":"商品从发布到结束要经过哪些状态","doc":"01-platform-lifecycle.md","section":"商品生命周期"}
+{"q":"商品卖不出去会怎么降级","doc":"01-platform-lifecycle.md","section":"渠道降级链路"}
+{"q":"商品价格有什么限制","doc":"01-platform-lifecycle.md","section":"价格约束"}
+{"q":"平台数据以哪里为准","doc":"01-platform-lifecycle.md","section":"事实来源与用户边界"}
+{"q":"在哪里发布商品","doc":"02-publishing-and-review.md","section":"发布入口"}
+{"q":"AI 发布助手能帮我做什么","doc":"02-publishing-and-review.md","section":"AI 发布助手"}
+{"q":"商品审核有哪些规则","doc":"02-publishing-and-review.md","section":"审核规则"}
+{"q":"审核不通过会怎么处理","doc":"02-publishing-and-review.md","section":"审核处置"}
+{"q":"审核一般要多久","doc":"02-publishing-and-review.md","section":"审核规则"}
+{"q":"拍卖需要满足什么条件才能开始","doc":"03-auction-rules.md","section":"开拍条件"}
+{"q":"出价有什么规则","doc":"03-auction-rules.md","section":"出价规则"}
+{"q":"最低加价幅度是多少","doc":"03-auction-rules.md","section":"出价规则"}
+{"q":"拍卖快结束时有人出价会延时吗","doc":"03-auction-rules.md","section":"出价规则"}
+{"q":"什么情况算流拍","doc":"03-auction-rules.md","section":"成交与流拍"}
+{"q":"卖家可以取消拍卖吗","doc":"03-auction-rules.md","section":"卖家取消"}
+{"q":"卖家违约会扣多少信用分","doc":"03-auction-rules.md","section":"卖家取消"}
+{"q":"拍卖有哪些不能破坏的规则","doc":"03-auction-rules.md","section":"不可破坏规则"}
+{"q":"买家保证金怎么算","doc":"04-deposit-wallet.md","section":"买家保证金"}
+{"q":"出价时可用余额不足会怎么样","doc":"04-deposit-wallet.md","section":"买家保证金"}
+{"q":"买家保证金有上限吗","doc":"04-deposit-wallet.md","section":"买家保证金"}
+{"q":"卖家保证金比例是多少","doc":"04-deposit-wallet.md","section":"卖家保证金"}
+{"q":"卖家保证金什么时候解冻","doc":"04-deposit-wallet.md","section":"卖家保证金"}
+{"q":"平台会动我钱包里的余额吗","doc":"04-deposit-wallet.md","section":"资金安全边界"}
+{"q":"钱包怎么充值","doc":"04-deposit-wallet.md","section":"虚拟钱包充值"}
+{"q":"充值多久到账","doc":"04-deposit-wallet.md","section":"虚拟钱包充值"}
+{"q":"货款什么时候结算给卖家","doc":"04-deposit-wallet.md","section":"担保资金"}
+{"q":"什么是担保交易","doc":"04-deposit-wallet.md","section":"担保资金"}
+{"q":"中标后多久必须付款","doc":"05-settlement-fulfillment-dispute.md","section":"中标付款"}
+{"q":"买家不付款会怎么样","doc":"05-settlement-fulfillment-dispute.md","section":"买家违约与第二高顺延"}
+{"q":"卖家多久要发货，多久自动确认收货","doc":"05-settlement-fulfillment-dispute.md","section":"发货和自动确认"}
+{"q":"自动确认收货是几天","doc":"05-settlement-fulfillment-dispute.md","section":"发货和自动确认"}
+{"q":"收到货有问题怎么申请争议","doc":"05-settlement-fulfillment-dispute.md","section":"售后争议"}
+{"q":"争议期有多长","doc":"05-settlement-fulfillment-dispute.md","section":"售后争议"}
+{"q":"卖家一直不发货怎么处理","doc":"05-settlement-fulfillment-dispute.md","section":"卖家不发货"}
+{"q":"授权自动降级后会发生什么","doc":"06-downgrade-seckill-shop.md","section":"已授权自动降级"}
+{"q":"店铺降级要满足什么条件","doc":"06-downgrade-seckill-shop.md","section":"已授权自动降级"}
+{"q":"没有授权降级，流拍后怎么办","doc":"06-downgrade-seckill-shop.md","section":"未授权流拍"}
+{"q":"流拍后保证金退吗","doc":"06-downgrade-seckill-shop.md","section":"未授权流拍"}
+{"q":"秒杀怎么玩","doc":"06-downgrade-seckill-shop.md","section":"秒杀规则"}
+{"q":"一口价商城是什么","doc":"06-downgrade-seckill-shop.md","section":"一口价商城"}
+{"q":"怎么注册账号","doc":"07-account-chat-credit.md","section":"注册和登录"}
+{"q":"聊天有什么限制","doc":"07-account-chat-credit.md","section":"聊天"}
+{"q":"信用分怎么扣","doc":"07-account-chat-credit.md","section":"信用分"}
+{"q":"信用分低了会有什么影响","doc":"07-account-chat-credit.md","section":"信用分"}
+{"q":"AI 能帮我做哪些事","doc":"08-ai-boundaries.md","section":"AI 可以做"}
+{"q":"AI 不能做什么","doc":"08-ai-boundaries.md","section":"AI 不能做"}
+{"q":"AI 会替我出价吗","doc":"08-ai-boundaries.md","section":"AI 不能做"}
+{"q":"AI 会看到我的隐私数据吗","doc":"08-ai-boundaries.md","section":"数据和工具边界"}
+{"q":"AI 服务挂了会影响交易吗","doc":"08-ai-boundaries.md","section":"失败降级"}
