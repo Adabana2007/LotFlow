@@ -9,7 +9,6 @@ import asyncio
 import logging
 import time
 from functools import lru_cache
-from typing import TypeVar
 
 from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel
@@ -19,8 +18,6 @@ from ai_service.core.errors import AiServiceError, ErrorCode
 from ai_service.core.tracing import current_trace_id
 
 logger = logging.getLogger(__name__)
-
-TModel = TypeVar("TModel", bound=BaseModel)
 
 
 @lru_cache
@@ -72,7 +69,7 @@ def _usage(raw) -> tuple[int | None, int | None, str | None]:
     )
 
 
-async def run_structured(
+async def run_structured[TModel: BaseModel](
     prompt_template,
     schema: type[TModel],
     variables: dict,
@@ -107,13 +104,13 @@ async def run_structured(
                 "trace_id": current_trace_id(),
             }
             return parsed, meta
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             last_error = exc
             logger.warning("structured call timeout, attempt=%s", attempt + 1)
         except Exception as exc:  # 解析失败与网络失败都重试一次
             last_error = exc
             logger.warning("structured call failed, attempt=%s, error=%s", attempt + 1, type(exc).__name__)
 
-    if isinstance(last_error, asyncio.TimeoutError):
+    if isinstance(last_error, TimeoutError):
         raise AiServiceError(ErrorCode.UPSTREAM_TIMEOUT, "模型调用超时")
     raise AiServiceError(ErrorCode.UPSTREAM_FAILED, "模型结构化输出失败")

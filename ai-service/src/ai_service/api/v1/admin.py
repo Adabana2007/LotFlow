@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import Field
 
@@ -7,6 +9,7 @@ from ai_service.core.security import require_internal_token
 from ai_service.rag import indexer, retriever
 from ai_service.schemas.common import CamelModel
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin", dependencies=[Depends(require_internal_token)])
 
 
@@ -27,8 +30,8 @@ async def _safe_rebuild(force: bool) -> None:
     """后台重建任务异常只落状态与日志，避免 FastAPI BackgroundTasks 在响应发出后抛出未捕获异常。"""
     try:
         await indexer.rebuild(force)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("background knowledge rebuild finished with error: %s", type(exc).__name__)
 
 
 @router.post("/knowledge/rebuild", status_code=202)

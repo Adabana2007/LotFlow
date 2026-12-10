@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-from typing import Any, Generic, TypeVar
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
-
-T = TypeVar("T")
 
 
 class CamelModel(BaseModel):
@@ -34,10 +32,11 @@ class AiCallMeta(CamelModel):
     completion_tokens: int | None = None
     latency_ms: int = 0
     prompt_version: str = "v1"
+    trace_id: str | None = None
     cache_hit: bool = False
 
 
-class Envelope(CamelModel, Generic[T]):
+class Envelope[T](CamelModel):
     data: T
     meta: AiCallMeta
 

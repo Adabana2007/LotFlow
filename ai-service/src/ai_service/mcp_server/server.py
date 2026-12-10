@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import os
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from ai_service.clients import java_api
 from ai_service.rag.indexer import DOCTYPE_RULE
 from ai_service.rag.retriever import format_docs, retrieve
 
-mcp = FastMCP("lotflow")
+mcp = MCPServer("lotflow")
 
 
 def current_user_id() -> int:

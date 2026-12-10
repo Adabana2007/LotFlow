@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -63,7 +63,7 @@ def list_documents() -> list[dict]:
                     "documentType": doc_type,
                     "title": first_line or path.stem,
                     "sizeBytes": stat.st_size,
-                    "updatedAt": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat(),
+                    "updatedAt": datetime.fromtimestamp(stat.st_mtime, tz=UTC).isoformat(),
                 }
             )
     return items
@@ -263,9 +263,9 @@ async def rebuild(force: bool = False) -> IndexStatus:
         # 同一版本重跑重建时先清空该版本，否则 auto_id 会追加出重复 chunk。
         try:
             await store_client.adelete(expr=f'corpus_version == "{corpus.version}"')
-        except Exception:
+        except Exception as exc:
             # 首次建集合时 collection 尚未创建，清空旧同版本可安全跳过。
-            pass
+            logger.debug("skip clearing existing version chunks: %s", type(exc).__name__)
         await store_client.aadd_documents(corpus.documents)
         # 先写新版本再发布，检索方在切换前始终读旧版本。
         await store.publish(corpus.version)

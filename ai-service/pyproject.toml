@@ -21,7 +21,7 @@ dependencies = [
   "langchain-redis==0.3.1",
   "redis>=7.1",
   "pymilvus>=3.0,<4",
-  "mcp>=1.6.0",
+  "mcp>=2.0,<3",
   "opentelemetry-api",
   "opentelemetry-sdk",
   "opentelemetry-instrumentation-fastapi",
@@ -53,6 +53,11 @@ markers = ["eval: 需要外部依赖的评测集"]
 
 [tool.ruff]
 line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.13"

@@ -176,7 +176,7 @@ def test_w3c_traceparent_propagates_identical_trace_id(monkeypatch):
     expected_trace_id = "4bf92f3577b34da6a3ce929d0e0e4736"
     traceparent = f"00-{expected_trace_id}-00f067aa0ba902b7-01"
 
-    async def fake_answer(user_id: int, question: str):
+    async def fake_answer(user_id: int, question: str, *, thread_id: str | None = None):
         from ai_service.core.tracing import current_trace_id
 
         return (

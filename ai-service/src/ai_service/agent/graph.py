@@ -466,7 +466,7 @@ async def answer(
             ),
             timeout=settings.assistant_timeout,
         )
-    except asyncio.TimeoutError as exc:
+    except TimeoutError as exc:
         raise AiServiceError(ErrorCode.UPSTREAM_TIMEOUT, "助手响应超时") from exc
     except AiServiceError:
         raise
@@ -560,7 +560,6 @@ async def stream_answer(
     streamed_text_parts: list[str] = []
     final_answer = ""
     snippets: list[dict] = []
-    cached_citations: list[str] = []
     cached_items: list[dict] = []
     cache_hit = False
     pending_action: dict | None = None
@@ -578,17 +577,17 @@ async def stream_answer(
                 if mode == "messages":
                     msg_chunk, metadata = chunk
                     node_name = (metadata or {}).get("langgraph_node", "")
-                    if node_name in ("answer_with_rules", "run_agent") and isinstance(
-                        msg_chunk, (AIMessageChunk, AIMessage)
+                    if (
+                        node_name in ("answer_with_rules", "run_agent")
+                        and isinstance(msg_chunk, (AIMessageChunk, AIMessage))
+                        and not getattr(msg_chunk, "tool_calls", None)
+                        and not getattr(msg_chunk, "tool_call_chunks", None)
                     ):
                         # 工具调用参数块不作为用户可见正文吐出，仅流式输出最终自然语言 delta。
-                        if not getattr(msg_chunk, "tool_calls", None) and not getattr(
-                            msg_chunk, "tool_call_chunks", None
-                        ):
-                            delta = _text(msg_chunk.content)
-                            if delta:
-                                streamed_text_parts.append(delta)
-                                yield "token", {"delta": delta}
+                        delta = _text(msg_chunk.content)
+                        if delta:
+                            streamed_text_parts.append(delta)
+                            yield "token", {"delta": delta}
                 elif mode == "updates" and isinstance(chunk, dict):
                     if "__interrupt__" in chunk:
                         interrupted = True
@@ -634,7 +633,6 @@ async def stream_answer(
                             cache_hit = bool(update.get("cache_hit"))
                             if cache_hit:
                                 final_answer = (update.get("answer") or "").strip()
-                                cached_citations = list(update.get("cached_citations") or [])
                                 cached_items = list(update.get("cached_citation_items") or [])
                                 yield (
                                     "step",
@@ -697,7 +695,7 @@ async def stream_answer(
     except asyncio.CancelledError:
         logger.info("assistant stream cancelled by client disconnect, thread_id=%s", resolved_thread)
         raise
-    except TimeoutError as exc:
+    except TimeoutError:
         logger.warning("assistant stream timed out, thread_id=%s", resolved_thread)
         yield "error", {"code": ErrorCode.UPSTREAM_TIMEOUT.value, "message": "助手响应超时"}
         return
