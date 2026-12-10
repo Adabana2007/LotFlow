@@ -94,8 +94,8 @@ create table listing (
     constraint ck_listing_title check (length(btrim(title)) > 0),
     constraint ck_listing_description check (char_length(description) <= 5000),
     constraint ck_listing_category check (category_code in (
-        'CAMERA', 'CARD', 'FIGURE', 'INSTRUMENT', 'GAME_CONSOLE',
-        'HANDICRAFT', 'COLLECTIBLE', 'FASHION', 'HOME', 'OTHER')),
+        'PHONE_PC', 'DIGITAL_AUDIO', 'TOYS_CARDS', 'FASHION_BAG',
+        'WATCH_JEWELRY', 'HOME_APPLIANCE', 'SPORTS_MUSIC', 'ART_COLLECTIBLE', 'OTHER')),
     constraint ck_listing_condition check (condition_code in (
         'NEW', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR', 'FOR_PARTS')),
     constraint ck_listing_duration check (duration_hours between 1 and 72),

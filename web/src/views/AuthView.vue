@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowRight, Bot, Eye, EyeOff, ShieldCheck, UserCheck } from 'lucide-vue-next'
+import { ArrowRight, ChevronDown, Eye, EyeOff, ShieldCheck, Store, UserRound } from 'lucide-vue-next'
 import BrandMark from '@/components/BrandMark.vue'
 import { ApiError, errorMessage } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
@@ -17,7 +17,7 @@ const submitting = ref(false)
 const switchingDemo = ref<string | null>(null)
 const form = reactive({ phone: '', password: '', nickname: '', otpCode: '' })
 const twoFactorRequired = ref(false)
-const formTitle = computed(() => (mode.value === 'login' ? '登录 LotFlow' : '创建交易账号'))
+const formTitle = computed(() => (mode.value === 'login' ? '欢迎回来' : '注册 LotFlow 账号'))
 
 async function submit(): Promise<void> {
   if (submitting.value) return
@@ -41,7 +41,7 @@ async function submit(): Promise<void> {
       await auth.register(form.phone, form.password, form.nickname.trim() || `用户${form.phone.slice(-4)}`)
     }
     ElMessage.success(mode.value === 'login' ? '登录成功' : '注册并登录成功')
-    const redirect = String(route.query.redirect || '/workspace')
+    const redirect = String(route.query.redirect || '/')
     await router.push(redirect)
   } catch (error) {
     if (mode.value === 'login' && error instanceof ApiError && error.problem.code === 'TWO_FACTOR_REQUIRED') {
@@ -60,7 +60,7 @@ async function loginDemo(persona: DemoPersona): Promise<void> {
   switchingDemo.value = persona.key
   try {
     await switchDemoPersona(auth, persona)
-    ElMessage.success(`已使用「${persona.label}」登录`)
+    ElMessage.success(`已登录：${auth.displayName}`)
     const redirect = String(route.query.redirect || persona.landing)
     await router.push(redirect)
   } catch (error) {
@@ -72,37 +72,37 @@ async function loginDemo(persona: DemoPersona): Promise<void> {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12">
+  <div class="flex min-h-screen flex-col justify-center bg-[#F8F9FA] px-4 py-12">
     <div class="mx-auto w-full max-w-md">
       <div class="mb-6 flex items-center justify-between">
         <BrandMark />
         <RouterLink to="/" class="text-xs font-medium text-slate-500 transition-colors hover:text-slate-900">
-          返回拍场首页
+          返回首页
         </RouterLink>
       </div>
 
-      <div class="rounded-2xl border border-slate-200 bg-white p-7 shadow-xs">
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-7 shadow-xs">
         <h1 class="text-xl font-bold tracking-tight text-slate-900">{{ formTitle }}</h1>
         <p class="mt-1 text-xs leading-relaxed text-slate-500">
-          {{ mode === 'login' ? '管理你的实时出价、多渠道订单与 AI 交易助手。' : '注册后即可参与竞拍、秒杀或使用 AI 发布工作台。' }}
+          {{ mode === 'login' ? '登录参与实时拍卖、限时秒杀、一口价直购或发布出售你的物品。' : '注册即可参与竞拍抢购，或发布物品卖出更高价值。' }}
         </p>
 
-        <div class="mt-5 grid grid-cols-2 rounded-lg bg-slate-100 p-1">
+        <div class="mt-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
           <button
             type="button"
-            class="rounded-md py-1.5 text-xs font-semibold transition-colors"
+            class="rounded-lg py-1.5 text-xs font-semibold transition-colors"
             :class="mode === 'login' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'"
             @click="mode = 'login'"
           >
-            登录
+            账号登录
           </button>
           <button
             type="button"
-            class="rounded-md py-1.5 text-xs font-semibold transition-colors"
+            class="rounded-lg py-1.5 text-xs font-semibold transition-colors"
             :class="mode === 'register' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'"
             @click="mode = 'register'"
           >
-            注册
+            新用户注册
           </button>
         </div>
 
@@ -115,19 +115,19 @@ async function loginDemo(persona: DemoPersona): Promise<void> {
               autocomplete="tel"
               inputmode="numeric"
               placeholder="请输入 11 位手机号"
-              class="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-slate-900"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-slate-900"
             />
           </div>
 
           <div v-if="mode === 'register'">
-            <label class="mb-1.5 block text-xs font-medium text-slate-700" for="auth-nickname">交易昵称</label>
+            <label class="mb-1.5 block text-xs font-medium text-slate-700" for="auth-nickname">昵称</label>
             <input
               id="auth-nickname"
               v-model="form.nickname"
               autocomplete="nickname"
               maxlength="80"
-              placeholder="用于拍场与消息中展示"
-              class="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-slate-900"
+              placeholder="对外展示昵称"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-slate-900"
             />
           </div>
 
@@ -140,7 +140,7 @@ async function loginDemo(persona: DemoPersona): Promise<void> {
                 :type="showPassword ? 'text' : 'password'"
                 autocomplete="current-password"
                 placeholder="至少 8 位字符"
-                class="w-full rounded-lg border border-slate-200 bg-white py-2.5 pr-10 pl-3.5 text-sm text-slate-900 outline-none transition-colors focus:border-slate-900"
+                class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-10 pl-3.5 text-sm text-slate-900 outline-none transition-colors focus:border-slate-900"
               />
               <button
                 type="button"
@@ -163,43 +163,46 @@ async function loginDemo(persona: DemoPersona): Promise<void> {
               inputmode="numeric"
               maxlength="6"
               placeholder="身份验证器 6 位数字"
-              class="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none transition-colors focus:border-slate-900"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none transition-colors focus:border-slate-900"
             />
           </div>
 
           <button
             type="submit"
             :disabled="submitting"
-            class="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50"
+            class="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50"
           >
-            {{ submitting ? '正在提交…' : mode === 'login' ? '立即登录' : '注册并登录' }}
+            {{ submitting ? '请稍候…' : mode === 'login' ? '立即登录' : '注册并登录' }}
             <ArrowRight :size="15" />
           </button>
         </form>
       </div>
 
-      <!-- 本地演示快捷登录 -->
-      <div class="mt-5 rounded-xl border border-slate-200/80 bg-white p-4">
-        <p class="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">演示快捷入口</p>
-        <div class="mt-2.5 grid grid-cols-3 gap-2">
+      <!-- 折叠的体验账号入口，保持主登录界面简洁真实 -->
+      <details class="group mt-4 rounded-xl border border-slate-200/70 bg-white/80 px-4 py-3 text-xs">
+        <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-slate-500 hover:text-slate-900">
+          <span>体验账号快捷登录</span>
+          <ChevronDown :size="14" class="text-slate-400 transition-transform group-open:rotate-180" />
+        </summary>
+        <div class="mt-3 grid grid-cols-3 gap-2">
           <button
             v-for="persona in DEMO_PERSONAS"
             :key="persona.key"
             type="button"
             :disabled="Boolean(switchingDemo)"
-            class="flex flex-col items-center rounded-lg border border-slate-200 bg-slate-50/80 px-2 py-2.5 text-center transition-colors hover:border-slate-900 hover:bg-white disabled:opacity-50"
+            class="flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50/80 px-2 py-2.5 text-center transition-colors hover:border-slate-900 hover:bg-white disabled:opacity-50"
             @click="loginDemo(persona)"
           >
             <ShieldCheck v-if="persona.key === 'admin'" :size="15" class="text-slate-700" />
-            <Bot v-else-if="persona.key === 'seller'" :size="15" class="text-slate-700" />
-            <UserCheck v-else :size="15" class="text-slate-700" />
-            <span class="mt-1.5 text-xs font-semibold text-slate-900">{{ persona.label }}</span>
+            <Store v-else-if="persona.key === 'seller'" :size="15" class="text-slate-700" />
+            <UserRound v-else :size="15" class="text-slate-700" />
+            <span class="mt-1.5 text-[11px] font-semibold text-slate-900">{{ persona.label }}</span>
             <span class="mt-0.5 text-[10px] text-slate-500">
-              {{ switchingDemo === persona.key ? '登录中…' : '一键体验' }}
+              {{ switchingDemo === persona.key ? '登录中…' : '一键登录' }}
             </span>
           </button>
         </div>
-      </div>
+      </details>
     </div>
   </div>
 </template>

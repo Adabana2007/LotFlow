@@ -41,7 +41,9 @@ public record ListingVO(
         OffsetDateTime updatedAt,
         long version,
         String coverImageUrl,
-        List<String> imageUrls
+        List<String> imageUrls,
+        String sellerName,
+        Integer sellerCreditScore
 ) {
     private static final Logger LOG = LoggerFactory.getLogger(ListingVO.class);
     private static final ObjectMapper IMAGE_MAPPER = new ObjectMapper();
@@ -66,7 +68,8 @@ public record ListingVO(
                 Boolean.TRUE.equals(listing.getAutoDowngrade()), listing.getStatus().name(),
                 listing.getRejectionReason(), listing.getCreateTime(), listing.getUpdateTime(),
                 listing.getVersion() == null ? 0L : listing.getVersion(),
-                cover, urls);
+                cover, urls,
+                listing.getSellerDisplayName(), listing.getSellerCreditScore());
     }
 
     private static List<String> extractPublicImageUrls(ListingDO listing) {

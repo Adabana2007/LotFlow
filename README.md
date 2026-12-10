@@ -1,23 +1,23 @@
 # LotFlow
 
-**面向实时竞拍、多渠道成交与 AI 辅助交易的全栈担保交易系统**
+**智能实时竞拍与担保交易平台**
 
 ## 项目简介
 
-系统围绕物品交易的完整生命周期，将拍品发布审核、实时竞拍、流拍自动降级（24 小时限时秒杀、30 天一口价商城）、虚拟钱包与资金担保、履约争议裁决、买卖私信以及 AI 交易助手串联到同一条业务链路中。
+LotFlow 面向高价值消费品与收藏级好物的在线交易，通过 **实时拍卖 → 24 小时限时秒杀 → 一口价商城** 三渠道阶梯售卖机制，帮助卖家先通过公开竞价冲高溢价，未拍出时平滑衔接限时秒杀与商城直购实现高效变现；同时为买家提供实拍核验、平台资金担保、出局保证金秒退与 AI 交易顾问服务。
 
-本仓库包含全栈三端源码与编排配置：Java 后端负责全部交易状态机、并发锁控制、不可变资金账本与权限审计；Python AI 服务负责流式多轮助手、规则知识检索重排与异步结构化辅助任务；Vue 前端提供公开拍场、用户交易工作台、AI 助手与运营治理后台。
+本仓库包含全栈三端源码与编排配置：Java 后端负责交易状态机、并发锁与幂等控制、不可变资金账本与权限审计；Python AI 服务负责流式多轮对话、混合检索重排与异步结构化辅助任务；Vue 前端提供面向普通消费者的商品发现、实时竞拍、个人中心、AI 顾问以及运营治理后台。
 
 ## 核心能力
 
-- **账号与权限**：手机号/用户名登录、JWT 访问令牌与 Redis 刷新会话轮换、BCrypt 密码存储、TOTP 双重验证、活跃设备管理、角色权限控制与管理员引导初始化。
-- **拍品与审核**：草稿编辑（乐观锁版本控制）、多图上传（一次性票据、魔数与 SHA-256 完整性校验）、规则硬校验 + AI 风险初筛 + 人工终审、低风险老卖家自动过审及自动排期开拍。
-- **实时拍卖与防狙击**：行锁与幂等出价、阶梯加价校验、买卖双方保证金冻结与超越实时解冻、最后两分钟防狙击自动延拍、STOMP over WebSocket 实时推价。
-- **多渠道流转与秒杀**：流拍后支持自动降级或 72 小时卖家人工处置，依次进入 24 小时限时秒杀（Redis Lua 单件库存预占 + 15 分钟锁单回收）与 30 天一口价商城。
-- **钱包与担保履约**：用户虚拟钱包与平台托管专户、不可变资金流水账本、全平台财务对账、订单支付托管、发货/收货状态机、买家违约保证金赔付、第二高顺延要约与售后争议裁决。
-- **买卖私信与风控**：商品级私信会话、单调消息序号与未读游标、WebSocket 实时送达，以及针对站外转账与联系方式导流的异步风控标记和人工处置。
-- **AI 交易助手与辅助能力**：基于 LangGraph 的多轮对话与上下文改写、SSE 流式输出、Milvus 混合检索（Dense + BM25 + RRF）叠加 `qwen3-rerank` 精排与可点击引用溯源、写操作人工确认闭环，以及发布建议、单品经营分析与争议证据摘要的持久化查询。
-- **后台治理与可观测**：审核队列、争议仲裁、用户状态与信用分调整、库存滞留诊断、14 天成交趋势与资金对账、知识库在线上传与检索对比调试、AI 用量审计及 OpenTelemetry 链路追踪。
+- **账号与安全**：手机号/用户名登录、JWT 访问令牌与 Redis 刷新会话轮换、BCrypt 密码存储、TOTP 双重验证、多端设备会话管理、角色权限隔离与管理员引导初始化。
+- **发布审核与八大通用类目**：覆盖手机电脑、数码影音、潮玩卡牌、鞋服箱包、腕表配饰、家居家电、运动乐器、艺术藏品等通用类目；支持乐观锁草稿编辑、一次性票据多图上传（魔数与 SHA-256 校验）、规则硬校验 + AI 风险初筛 + 人工终审，以及低风险信用卖家自动过审排期。
+- **实时拍卖与防抢拍**：行锁与幂等出价、阶梯加价校验、买卖双方保证金冻结与超越即时退还、结拍前两分钟出价自动顺延、STOMP over WebSocket 实时推价。
+- **三渠道阶梯售卖与秒杀**：支持自动衔接或 24 小时卖家人工决策，未拍出商品依次进入 24 小时限时秒杀（Redis Lua 单件库存预占 + 15 分钟锁单回收）与一口价商城直购。
+- **资金担保与订单售后**：账户余额与平台托管专户、只追加不可变资金账本、全平台财务对账、担保支付、物流发货与收货状态机、违约保证金赔付、第二高候补顺延要约与售后争议裁决。
+- **买卖私信与安全风控**：商品级私信会话、单调消息序号与未读游标、WebSocket 实时送达，以及针对站外转账与联系方式导流的异步风控标记和人工复核。
+- **AI 交易顾问与辅助能力**：基于 LangGraph 的多轮状态机与上下文指代改写、SSE 流式输出、Milvus 混合检索（Dense + BM25 + RRF）叠加 `qwen3-rerank` 精排与可点击规则溯源、关键操作人工确认闭环，以及发布文案建议、单品售价经营分析与售后证据摘要的持久化查询。
+- **运营治理与可观测**：商品审核队列、聊天风险与争议仲裁、用户信用管理、库存诊断、14 日成交趋势与财务对账、知识库在线上传与检索对比调试、AI 成本审计及 OpenTelemetry 全链路追踪。
 
 ## 技术栈
 
@@ -61,7 +61,7 @@ flowchart LR
     AI -->|只读内部接口 /internal| JAVA
 ```
 
-前端通过 `/api/v1` 调用交易接口，通过 `/ws` 建立一次性票据鉴权的 STOMP 长连接接收实时出价和站内消息，通过 `/api/v1/ai/assistant/stream` 消费流式 AI 回复。交易状态变更与异步任务通过本地事务发件箱（Outbox）经 RabbitMQ 投递；定时超时补偿由 ShedLock 保证集群单实例执行。AI 服务不直接修改业务数据库，所有写操作均经人工确认后由 Java 事务执行。
+前端通过 `/api/v1` 调用交易接口，通过 `/ws` 建立一次性票据鉴权的 STOMP 长连接接收实时出价与站内私信，通过 `/api/v1/ai/assistant/stream` 消费流式 AI 顾问回复。交易状态变更与异步任务通过本地事务发件箱（Outbox）经 RabbitMQ 投递；超时结算与渠道流转由 ShedLock 保证集群单实例执行。AI 服务不直接修改业务数据库，所有写操作均经用户本人确认后由 Java 业务事务执行。
 
 ## 代码结构
 
@@ -105,14 +105,14 @@ LotFlow/
 ├── web/
 │   ├── src/
 │   │   ├── api           HTTP 与 POST SSE 流式客户端
-│   │   ├── components    拍品卡片、状态标签、倒计时等通用组件
+│   │   ├── components    商品卡片、状态标签、倒计时与导航组件
 │   │   ├── composables   STOMP 实时订阅与公共逻辑
-│   │   ├── layouts       公开、用户工作台与运营后台布局
+│   │   ├── layouts       公开市场、个人中心与运营后台布局
 │   │   ├── router        路由与权限守卫
 │   │   ├── stores        认证状态管理
 │   │   ├── types         接口与视图类型定义
-│   │   ├── utils         金额/时间格式化、Markdown 渲染与上传工具
-│   │   └── views         公开拍场、个人工作台、AI 助手与后台页面
+│   │   ├── utils         金额/时间/分类格式化、Markdown 渲染与上传工具
+│   │   └── views         首页、拍卖/秒杀/商城、个人中心、AI 顾问与后台页面
 │   ├── Dockerfile
 │   ├── nginx.conf
 │   └── package.json
@@ -126,27 +126,27 @@ LotFlow/
 
 ## 运行截图
 
-以下截图来自项目本地实际联调环境，页面中的拍品、订单、资金流水及对话均为演示数据。
+以下截图来自项目本地实际联调环境，页面中的商品、出价、余额及对话均为演示数据。
 
-### 拍场、交易与 AI 助手
+### 商品发现、秒杀与实时竞拍
 
 <table>
   <tr>
-    <td width="50%" align="center"><img src="docs/images/home-market.png" alt="首页与公开拍场大厅" width="100%" /><br /><sub>首页与公开拍场大厅</sub></td>
-    <td width="50%" align="center"><img src="docs/images/auction-detail.png" alt="实时拍卖详情与出价记录" width="100%" /><br /><sub>实时拍卖详情与出价记录</sub></td>
+    <td width="50%" align="center"><img src="docs/images/home-market.png" alt="首页焦点拍品、限时秒杀与热拍楼层" width="100%" /><br /><sub>首页焦点拍品、24h 秒杀与热拍楼层</sub></td>
+    <td width="50%" align="center"><img src="docs/images/seckill-channel.png" alt="24h 限时秒杀频道与八大通用分类筛选" width="100%" /><br /><sub>24h 限时秒杀与八大通用分类筛选</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/images/ai-assistant.png" alt="AI 交易助手流式问答与规则溯源" width="100%" /><br /><sub>AI 交易助手与规则溯源</sub></td>
-    <td width="50%" align="center"><img src="docs/images/workspace-seller.png" alt="交易工作台与待办履约" width="100%" /><br /><sub>交易工作台与待办事项</sub></td>
+    <td width="50%" align="center"><img src="docs/images/auction-detail.png" alt="实时竞拍详情页、出价面板与卖家信用名片" width="100%" /><br /><sub>实时竞拍详情、出价面板与卖家信用名片</sub></td>
+    <td width="50%" align="center"><img src="docs/images/ai-assistant.png" alt="AI 交易顾问流式问答与规则溯源抽屉" width="100%" /><br /><sub>AI 交易顾问流式问答与规则溯源</sub></td>
   </tr>
 </table>
 
-### 运营治理与检索调试
+### 个人中心与运营治理
 
 <table>
   <tr>
-    <td width="50%" align="center"><img src="docs/images/admin-overview.png" alt="运营总览、14 日成交趋势与治理队列" width="100%" /><br /><sub>运营总览与 14 日成交趋势</sub></td>
-    <td width="50%" align="center"><img src="docs/images/admin-knowledge.png" alt="知识库混合召回与智能精排同屏对比" width="100%" /><br /><sub>知识库召回与精排效果对比</sub></td>
+    <td width="50%" align="center"><img src="docs/images/workspace-seller.png" alt="个人中心、账户余额与待处理提醒" width="100%" /><br /><sub>个人中心、账户余额与在售管理</sub></td>
+    <td width="50%" align="center"><img src="docs/images/admin-overview.png" alt="运营总览、14 日成交趋势与人工治理队列" width="100%" /><br /><sub>运营总览、14 日成交趋势与治理队列</sub></td>
   </tr>
 </table>
 
@@ -253,7 +253,7 @@ docker compose --profile fullstack up -d --build
 | `JWT_SECRET` | 本地默认开发值 | JWT 签名密钥，生产环境必须替换为强随机值 |
 | `LOTFLOW_TOTP_ENCRYPTION_SECRET` | 本地默认开发值 | 双重验证密钥加密种子 |
 | `ADMIN_PHONE` / `ADMIN_PASSWORD` | 空 | 首次启动自动引导初始化管理员账号 |
-| `WALLET_RECHARGE_ENABLED` | `false` | 是否开启演示环境虚拟钱包模拟充值 |
+| `WALLET_RECHARGE_ENABLED` | `false` | 是否开启演示环境余额充值接口 |
 | `MEDIA_ROOT` | `../data/media` | 商品图片与头像本地存储目录 |
 | `AI_SERVICE_BASE_URL` | `http://localhost:8000` | Python AI 服务地址 |
 | `AI_INTERNAL_TOKEN` / `LOTFLOW_INTERNAL_TOKEN` | `dev-internal-token` | Java 与 AI 服务双向内部调用共享令牌 |
@@ -266,14 +266,14 @@ docker compose --profile fullstack up -d --build
 | 模块 | 前缀 | 示例 |
 | --- | --- | --- |
 | 认证与用户 | `/api/v1/auth`、`/api/v1/users` | `/api/v1/auth/tokens`、`/api/v1/users/me`、`/api/v1/users/me/todos` |
-| 拍品与检索 | `/api/v1/listings`、`/api/v1/search` | `/api/v1/listings`、`/api/v1/listings/{id}/submissions`、`/api/v1/search/listings` |
+| 商品与检索 | `/api/v1/listings`、`/api/v1/search` | `/api/v1/listings`、`/api/v1/listings/{id}/submissions`、`/api/v1/search/listings` |
 | 媒体图片 | `/api/v1/media` | `/api/v1/media/uploads/{ticket}`、`/api/v1/media/listings/{listingId}/images/{imageId}` |
 | 拍卖与出价 | `/api/v1/auctions` | `/api/v1/auctions`、`/api/v1/auctions/{id}/bids`、`/api/v1/listings/{id}/auction` |
 | 秒杀与商城 | `/api/v1/seckill`、`/api/v1/shop` | `/api/v1/seckill/{id}/orders`、`/api/v1/shop/{id}/orders` |
-| 订单与争议 | `/api/v1/orders`、`/api/v1/disputes` | `/api/v1/orders/{id}/payments`、`/api/v1/orders/{id}/shipments`、`/api/v1/orders/{id}/disputes` |
-| 钱包与流水 | `/api/v1/wallet` | `/api/v1/wallet`、`/api/v1/wallet/recharges`、`/api/v1/wallet/transactions` |
+| 订单与售后 | `/api/v1/orders`、`/api/v1/disputes` | `/api/v1/orders/{id}/payments`、`/api/v1/orders/{id}/shipments`、`/api/v1/orders/{id}/disputes` |
+| 余额与账单 | `/api/v1/wallet` | `/api/v1/wallet`、`/api/v1/wallet/recharges`、`/api/v1/wallet/transactions` |
 | 买卖私信 | `/api/v1/conversations` | `/api/v1/conversations`、`/api/v1/conversations/{id}/messages` |
-| AI 助手与任务 | `/api/v1/ai` | `/api/v1/ai/assistant/stream`、`/api/v1/ai/seller-analyses`、`/api/v1/ai/tasks/{id}` |
+| AI 顾问与任务 | `/api/v1/ai` | `/api/v1/ai/assistant/stream`、`/api/v1/ai/seller-analyses`、`/api/v1/ai/tasks/{id}` |
 | 运营后台 | `/api/v1/admin` | `/api/v1/admin/review-tasks`、`/api/v1/admin/reports`、`/api/v1/admin/finance/reconciliation` |
 | 实时通道 | `/ws` | `/ws`（STOMP 订阅 `/topic/auctions/{id}`、`/topic/conversations/{id}`） |
 

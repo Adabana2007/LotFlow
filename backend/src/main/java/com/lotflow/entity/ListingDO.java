@@ -60,4 +60,12 @@ public class ListingDO extends BaseDO {
 
     /** 最新一次审核记录 ID（指向 listing_review.id）。 */
     private Long currentReviewId;
+
+    /** 联表只读：卖家对外展示昵称（非数据库列）。 */
+    @TableField(exist = false)
+    private String sellerDisplayName;
+
+    /** 联表只读：卖家当前信用分（非数据库列）。 */
+    @TableField(exist = false)
+    private Integer sellerCreditScore;
 }

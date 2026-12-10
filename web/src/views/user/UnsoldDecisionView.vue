@@ -23,9 +23,9 @@ const seckillPrice = ref('')
 const submitting = ref(false)
 
 const options = [
-  { value: 'REAUCTION' as const, title: '重新拍卖', description: '重新进入排期流程，历史流拍记录保留。', icon: Gavel },
-  { value: 'SECKILL' as const, title: '进入 24h 秒杀', description: '单件库存、免买家保证金，下单锁单 15 分钟。', icon: Zap },
-  { value: 'RETURN_INVENTORY' as const, title: '退回库存', description: '下架退出当前流转渠道，等待后续处置。', icon: Archive },
+  { value: 'REAUCTION' as const, title: '重新开启拍卖', description: '调整排期重新发起竞拍，冲刺更高成交价。', icon: Gavel },
+  { value: 'SECKILL' as const, title: '转入 24h 限时秒杀', description: '限时直降特惠，免保证金，下单锁单 15 分钟快速变现。', icon: Zap },
+  { value: 'RETURN_INVENTORY' as const, title: '暂时下架', description: '退出当前售卖频道，后续随时可以重新上架。', icon: Archive },
 ]
 
 const decisionDeadline = computed(() => {
@@ -95,8 +95,8 @@ onMounted(load)
       <div class="flex items-center gap-3">
         <TimerReset :size="20" class="text-amber-700" />
         <div>
-          <p class="text-xs font-bold text-slate-900">24 小时决策窗口</p>
-          <p class="text-[11px] text-slate-600">超时未选择将由定时任务自动退回库存。</p>
+          <p class="text-xs font-bold text-slate-900">24 小时选择期</p>
+          <p class="text-[11px] text-slate-600">超时未选择将自动为您下架物品，保障资产安全。</p>
         </div>
       </div>
       <CountdownText v-if="decisionDeadline" :deadline="decisionDeadline" large />

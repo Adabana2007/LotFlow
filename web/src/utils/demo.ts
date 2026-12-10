@@ -13,33 +13,33 @@ export interface DemoPersona {
 }
 
 /**
- * 本地演示环境一键角色切换配置（仅用于面试/本地演示；管理员密码以环境引导配置为准）。
+ * 体验账号快捷登录配置（收纳于登录页底部折叠区）
  */
 export const DEMO_PERSONAS: DemoPersona[] = [
   {
     key: 'buyer',
-    label: '演示买家',
-    subtitle: '出价 · 秒杀 · AI 找物',
+    label: '买家账号 · 陈默',
+    subtitle: '参拍 · 秒杀 · 商城直购',
     phone: '13800000011',
     password: 'DemoUser123!',
-    nickname: '买方演示',
+    nickname: '陈默',
     autoRegister: true,
-    landing: '/auctions',
+    landing: '/',
   },
   {
     key: 'seller',
-    label: '演示卖家',
-    subtitle: '发布 · 流拍处置 · AI 辅助改价',
+    label: '卖家账号 · 林晚',
+    subtitle: '发布物品 · 拍卖与售价分析',
     phone: '13800000022',
     password: 'DemoUser123!',
-    nickname: '卖方演示',
+    nickname: '林晚',
     autoRegister: true,
-    landing: '/assistant',
+    landing: '/workspace',
   },
   {
     key: 'admin',
-    label: '运营管理员',
-    subtitle: '审核 · 争议 · 知识库管理',
+    label: '管理员账号',
+    subtitle: '运营审核 · 售后与知识库',
     phone: '13900000001',
     password: 'Admin123456!',
     nickname: '平台管理员',
@@ -56,7 +56,7 @@ export async function switchDemoPersona(
     await auth.logout()
   }
   try {
-    await auth.login(persona.phone, persona.password, '', `演示-${persona.label}`)
+    await auth.login(persona.phone, persona.password, '', `网页端-${persona.nickname}`)
   } catch (error) {
     if (persona.autoRegister && error instanceof ApiError && (error.status === 401 || error.status === 404)) {
       await auth.register(persona.phone, persona.password, persona.nickname)

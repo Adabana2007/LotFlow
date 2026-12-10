@@ -134,7 +134,7 @@ public abstract class IntegrationTestSupport {
         listing.setSellerId(sellerId);
         listing.setTitle("测试拍品-" + UUID.randomUUID().toString().substring(0, 8));
         listing.setDescription("集成测试用高成色相机机身及原装镜头，功能完好。");
-        listing.setCategoryCode("CAMERA");
+        listing.setCategoryCode("DIGITAL_AUDIO");
         listing.setConditionCode("LIKE_NEW");
         listing.setDefects("边角轻微正常使用痕迹");
         listing.setStartPrice(startPrice);

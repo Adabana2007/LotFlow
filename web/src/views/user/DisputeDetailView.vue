@@ -15,7 +15,7 @@ const detail = ref<DisputeDetailVO | null>(null)
 const loading = ref(true)
 const loadError = ref('')
 const summaryTask = ref<AiTaskVO | null>(null)
-const summaryMessage = ref('AI 只汇总订单事实与双方提交材料，不判断责任归属。')
+const summaryMessage = ref('点击下方按钮，AI 将根据订单与双方提交的材料整理客观事实摘要。')
 const summarizing = ref(false)
 
 const dispute = computed(() => detail.value?.dispute || null)
@@ -121,12 +121,12 @@ onMounted(load)
 
         <section class="space-y-3 rounded-xl border border-slate-200/80 bg-white p-5 text-xs">
           <div class="flex items-center justify-between">
-            <span class="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900"><Bot :size="15" /> AI 争议摘要</span>
+            <span class="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900"><Bot :size="15" /> AI 交易事实摘要</span>
             <Sparkles :size="14" class="text-red-600" />
           </div>
           <p class="whitespace-pre-wrap leading-relaxed text-slate-600">{{ summaryMessage }}</p>
           <button type="button" :disabled="summarizing" class="w-full rounded-lg bg-slate-900 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50" @click="generateSummary">
-            {{ summarizing ? '生成中…' : '生成只读摘要' }}
+            {{ summarizing ? '整理中…' : '整理交易摘要' }}
           </button>
         </section>
       </aside>

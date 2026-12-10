@@ -39,6 +39,8 @@ export interface ListingVO {
   version: number
   coverImageUrl?: string | null
   imageUrls?: string[]
+  sellerName?: string | null
+  sellerCreditScore?: number | null
 }
 
 export interface AuctionVO {
@@ -471,7 +473,8 @@ export interface KnowledgeDebugResultVO {
 }
 
 export interface AiCitationItem {
-  key: string
+  key?: string
+  code?: string
   title: string
   sourcePath?: string
   excerpt?: string

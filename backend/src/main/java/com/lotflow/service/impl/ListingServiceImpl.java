@@ -46,8 +46,8 @@ public class ListingServiceImpl implements ListingService {
 
     private static final Set<String> IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
     private static final Set<String> CATEGORY_CODES = Set.of(
-            "CAMERA", "CARD", "FIGURE", "INSTRUMENT", "GAME_CONSOLE",
-            "HANDICRAFT", "COLLECTIBLE", "FASHION", "HOME", "OTHER");
+            "PHONE_PC", "DIGITAL_AUDIO", "TOYS_CARDS", "FASHION_BAG",
+            "WATCH_JEWELRY", "HOME_APPLIANCE", "SPORTS_MUSIC", "ART_COLLECTIBLE", "OTHER");
     private static final Set<String> CONDITION_CODES = Set.of(
             "NEW", "LIKE_NEW", "GOOD", "FAIR", "POOR", "FOR_PARTS");
     private static final Set<ListingStatus> PUBLIC_STATUSES = Set.of(
@@ -217,6 +217,11 @@ public class ListingServiceImpl implements ListingService {
         if (listing == null || !PUBLIC_STATUSES.contains(listing.getStatus())) {
             // 公开详情使用正白名单，新增内部状态默认不会暴露。
             throw new BusinessException(ResultCode.NOT_FOUND, "商品不存在");
+        }
+        UserDO seller = userMapper.selectById(listing.getSellerId());
+        if (seller != null) {
+            listing.setSellerDisplayName(seller.getDisplayName());
+            listing.setSellerCreditScore(seller.getCreditScore());
         }
         return ListingVO.from(listing);
     }

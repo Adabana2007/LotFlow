@@ -8,7 +8,7 @@ import StatusPill from '@/components/StatusPill.vue'
 import { apiRequest, apiRequestWithMeta, errorMessage } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import type { AiTaskVO } from '@/types/api'
-import { statusText, toDateTimeLocal } from '@/utils/format'
+import { ALL_CATEGORIES, statusText, toDateTimeLocal } from '@/utils/format'
 import { uploadListingImage, validateImage } from '@/utils/upload'
 
 interface SelectedImage {
@@ -29,32 +29,21 @@ const uploadError = ref('')
 const fileInput = ref<HTMLInputElement | null>(null)
 const selectedImages = ref<SelectedImage[]>([])
 
-const categories = [
-  ['CAMERA', '相机与影像'],
-  ['CARD', '收藏卡'],
-  ['FIGURE', '手办与模型'],
-  ['INSTRUMENT', '乐器'],
-  ['GAME_CONSOLE', '复古游戏机'],
-  ['HANDICRAFT', '手工作品'],
-  ['COLLECTIBLE', '收藏品'],
-  ['FASHION', '服饰与配饰'],
-  ['HOME', '家居器物'],
-  ['OTHER', '其他物品'],
-] as const
+const categories = ALL_CATEGORIES
 
 const conditions = [
   ['NEW', '全新'],
-  ['LIKE_NEW', '近全新'],
-  ['GOOD', '正常使用'],
-  ['FAIR', '使用痕迹明显'],
-  ['POOR', '功能或外观问题较多'],
+  ['LIKE_NEW', '几乎全新'],
+  ['GOOD', '成色良好'],
+  ['FAIR', '有使用痕迹'],
+  ['POOR', '明显瑕疵'],
   ['FOR_PARTS', '仅作配件'],
 ] as const
 
 const form = reactive({
   title: '',
-  categoryCode: 'CAMERA',
-  conditionCode: 'GOOD',
+  categoryCode: 'PHONE_PC',
+  conditionCode: 'LIKE_NEW',
   description: '',
   defects: '',
   startPrice: '',
@@ -268,33 +257,32 @@ onBeforeUnmount(() => {
 <template>
   <div class="space-y-6">
     <PageHeading
-      eyebrow="PUBLISH LOT"
-      title="发起拍卖"
-      description="所有商品必须先通过拍卖进入流转；AI 辅助生成结构化发布建议，最终内容与价格由卖家确认。"
+      title="发布物品"
+      description="先通过公开拍卖冲高溢价，未拍出可自动衔接 24h 限时秒杀与一口价商城，帮你的物品卖出理想价格。"
     >
-      <template #actions><StatusPill text="人工最终确认" tone="success" /></template>
+      <template #actions><StatusPill text="实拍核验上架" tone="success" /></template>
     </PageHeading>
 
     <div class="grid gap-6 xl:grid-cols-12">
       <!-- 主表单 -->
       <section class="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 xl:col-span-8">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 class="text-sm font-bold text-slate-900">拍品信息与价格链</h2>
+          <h2 class="text-sm font-bold text-slate-900">物品信息与三渠道定价</h2>
           <span class="font-mono text-xs" :class="priceValid ? 'text-emerald-700' : 'text-red-600'">
-            {{ form.autoDowngrade ? priceSummary : '流拍后手动决定' }} · {{ priceValid ? '校验通过' : '请补全价格' }}
+            {{ form.autoDowngrade ? priceSummary : '未拍出后手动处理' }} · {{ priceValid ? '价格合理' : '请补全价格' }}
           </span>
         </div>
 
         <div>
           <label class="mb-1 block text-xs font-semibold text-slate-700">标题</label>
-          <input v-model="form.title" maxlength="160" placeholder="写清品牌、型号与物品类型" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900" />
+          <input v-model="form.title" maxlength="160" placeholder="写清品牌、型号与关键卖点" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900" />
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-700">类目</label>
+            <label class="mb-1 block text-xs font-semibold text-slate-700">分类</label>
             <select v-model="form.categoryCode" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900">
-              <option v-for="[value, label] in categories" :key="value" :value="value">{{ label }}</option>
+              <option v-for="cat in categories" :key="cat.code" :value="cat.code">{{ cat.label }}</option>
             </select>
           </div>
           <div>
@@ -347,8 +335,8 @@ onBeforeUnmount(() => {
 
         <div class="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
           <div>
-            <p class="text-xs font-semibold text-slate-900">流拍后自动降级</p>
-            <p class="text-[11px] text-slate-500">授权后自动依次流转：拍卖 → 24h 秒杀 → 30d 商城 → 退回库存</p>
+            <p class="text-xs font-semibold text-slate-900">未拍出自动转秒杀与一口价</p>
+            <p class="text-[11px] text-slate-500">开启后若拍卖未成交，将自动转入 24h 限时秒杀，随后转入一口价商城保底售出</p>
           </div>
           <el-switch v-model="form.autoDowngrade" />
         </div>
@@ -393,11 +381,11 @@ onBeforeUnmount(() => {
           <Sparkles :size="15" class="text-red-600" />
         </div>
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-600">用口语描述你的物品</label>
+          <label class="mb-1.5 block text-xs font-medium text-slate-600">简单说说你要出售的物品</label>
           <textarea
             v-model="form.sellerDescription"
             rows="5"
-            placeholder="例如：闲置胶片相机，快门正常，边角有轻微掉漆，带原装皮套"
+            placeholder="例如：徕卡 M6 胶片机身，快门精准，外观轻微使用痕迹，带原装皮套和肩带"
             class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-slate-900 focus:bg-white"
           />
         </div>
@@ -407,7 +395,7 @@ onBeforeUnmount(() => {
           class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
           @click="generateDraft"
         >
-          <WandSparkles :size="14" /> {{ generating ? '异步生成中…' : '生成发布建议' }}
+          <WandSparkles :size="14" /> {{ generating ? '生成中…' : '帮我写描述与定价参考' }}
         </button>
 
         <div v-if="aiTask" class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">

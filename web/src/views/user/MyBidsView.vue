@@ -51,7 +51,7 @@ onMounted(() => load(true))
 
 <template>
   <div class="space-y-5">
-    <PageHeading eyebrow="MY BIDS" title="我的出价" description="按时间倒序保留你的全部历史出价与对应冻结保证金。">
+    <PageHeading title="我的参拍" description="查看你参与过的所有竞拍出价记录与对应冻结保证金。">
       <template #actions>
         <RouterLink to="/auctions" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-900">
           <Gavel :size="14" /> 去拍场

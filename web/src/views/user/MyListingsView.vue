@@ -71,10 +71,10 @@ onMounted(() => load(true))
 
 <template>
   <div class="space-y-5">
-    <PageHeading eyebrow="MY LISTINGS" title="我的拍品" description="完整追踪从草稿、审核、排期开拍到流拍处置或成交的每一件商品。">
+    <PageHeading title="我发布的" description="查看所有物品的审核进度、在售状态与三渠道定价。">
       <template #actions>
-        <RouterLink to="/workspace/publish" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800">
-          <Plus :size="14" /> 发起拍卖
+        <RouterLink to="/workspace/publish" class="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+          <Plus :size="14" /> 发布物品
         </RouterLink>
       </template>
     </PageHeading>
@@ -102,8 +102,8 @@ onMounted(() => load(true))
         <table class="w-full text-left text-xs">
           <thead class="border-b border-slate-100 bg-slate-50 text-slate-500">
             <tr>
-              <th class="px-5 py-3 font-medium">拍品</th>
-              <th class="px-4 py-3 font-medium">价格链（起拍 / 秒杀 / 商城）</th>
+              <th class="px-5 py-3 font-medium">物品</th>
+              <th class="px-4 py-3 font-medium">定价（起拍 / 秒杀 / 一口价）</th>
               <th class="px-4 py-3 font-medium">状态</th>
               <th class="px-4 py-3 font-medium">更新时间</th>
               <th class="px-5 py-3 text-right font-medium">操作</th>

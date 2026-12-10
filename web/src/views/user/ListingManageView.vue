@@ -61,7 +61,7 @@ const parsedAnalysis = computed(() => parseAnalysis(analysisTask.value?.outputSu
 const form = reactive({
   title: '',
   description: '',
-  categoryCode: 'CAMERA',
+  categoryCode: 'PHONE_PC',
   conditionCode: 'GOOD',
   defects: '',
   startPrice: '',
@@ -375,10 +375,10 @@ onMounted(load)
 
         <section class="space-y-3 rounded-xl border border-slate-200/80 bg-white p-5">
           <div class="flex items-center justify-between">
-            <span class="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900"><Bot :size="15" /> AI 经营分析</span>
-            <StatusPill text="只建议" tone="warning" />
+            <span class="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900"><Bot :size="15" /> AI 售价与经营建议</span>
+            <StatusPill text="AI 建议" tone="success" />
           </div>
-          <p class="text-xs text-slate-500">基于当前商品状态与出价事实生成经营诊断建议。</p>
+          <p class="text-xs text-slate-500">结合成色与出价表现，为你整理定价和转售建议。</p>
           <button type="button" :disabled="analyzing" class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 py-2 text-xs font-semibold text-slate-800 hover:border-slate-900 disabled:opacity-50" @click="analyze">
             <Sparkles :size="14" /> {{ analyzing ? 'AI 分析生成中…' : analysisTask ? '重新生成经营建议' : '生成经营建议' }}
           </button>
@@ -424,7 +424,7 @@ onMounted(load)
         </section>
 
         <section class="space-y-2 rounded-xl border border-slate-200/80 bg-white p-5">
-          <h3 class="text-sm font-bold text-slate-900">渠道流转历史</h3>
+          <h3 class="text-sm font-bold text-slate-900">售卖渠道记录</h3>
           <div v-if="channels.length" class="space-y-2">
             <div v-for="ch in channels" :key="ch.id" class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
               <span class="font-semibold text-slate-800">{{ channelText(ch.channel) }} · {{ statusText(ch.status) }}</span>

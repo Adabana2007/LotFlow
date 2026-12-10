@@ -85,25 +85,49 @@ const intentLabels: Record<string, string> = {
 const starterPrompts = [
   {
     tag: '规则问答',
-    title: '买家违约与保证金怎么处理？',
+    title: '拍中后超时未付款，保证金怎么处理？',
     prompt: '如果拍中后买家超时未付款，保证金怎么处理？会不会赔付给卖家？',
   },
   {
-    tag: '个人查询',
-    title: '查询我的拍品与钱包余额',
-    prompt: '帮我查一下我当前钱包可用余额、冻结余额以及我正在流转的拍品。',
+    tag: '我的账户',
+    title: '查一下我的余额和在售物品',
+    prompt: '帮我查一下我当前可用余额、冻结金额以及我正在出售的商品。',
   },
   {
-    tag: '拍场规则',
-    title: '防狙击延拍和流拍降级规则',
-    prompt: '拍卖最后两分钟出价会延长多久？流拍后怎么进入 24 小时秒杀？',
+    tag: '竞拍与转售',
+    title: '延拍规则和未拍出自动转秒杀怎么算？',
+    prompt: '拍卖最后两分钟出价会延长多久？未拍出后怎么自动进入 24 小时限时秒杀？',
   },
   {
     tag: '快捷操作',
-    title: '申请修改草稿商品起拍价',
-    prompt: '请帮我把我的草稿商品起拍价调整为 880 元（需要人工确认）',
+    title: '帮我调整草稿商品的起拍价',
+    prompt: '请帮我把我的草稿商品起拍价调整为 880 元（需我本人确认后生效）',
   },
 ]
+
+function friendlyRuleSource(sourcePath?: string | null): string {
+  if (!sourcePath) return '《LotFlow 平台交易规则》'
+  const lower = sourcePath.toLowerCase()
+  if (lower.includes('deposit') || lower.includes('fee') || lower.includes('settlement')) {
+    return '《平台保证金与结算说明》'
+  }
+  if (lower.includes('auction') || lower.includes('bid')) {
+    return '《实时竞拍与延拍规则》'
+  }
+  if (lower.includes('seckill') || lower.includes('shop') || lower.includes('downgrade') || lower.includes('channel')) {
+    return '《限时秒杀与一口价转售说明》'
+  }
+  if (lower.includes('dispute') || lower.includes('order') || lower.includes('fulfill') || lower.includes('ship')) {
+    return '《担保交易与售后保障规则》'
+  }
+  if (lower.includes('prohibit') || lower.includes('review') || lower.includes('listing')) {
+    return '《商品发布与审核规范》'
+  }
+  if (lower.includes('credit') || lower.includes('risk') || lower.includes('chat')) {
+    return '《账户信用与交易安全须知》'
+  }
+  return '《LotFlow 平台交易规则》'
+}
 
 async function scrollToBottom(): Promise<void> {
   await nextTick()
@@ -278,7 +302,7 @@ async function resolveApproval(msg: LocalMessage, approved: boolean): Promise<vo
       status: approved ? 'EXECUTED' : 'REJECTED',
       resultSummary: result.summary,
     }
-    ElMessage.success(approved ? '写操作已由业务事务执行完成' : '已取消本次写操作计划')
+    ElMessage.success(approved ? '操作已确认并生效' : '已取消本次操作')
     await loadConversations()
   } catch (cause) {
     ElMessage.error(errorMessage(cause))
@@ -295,10 +319,24 @@ function handleMarkdownClick(event: MouseEvent, msg: LocalMessage): void {
   openCitationDrawer(msg.citations, key)
 }
 
+function citationBadge(item: AiCitationItem): string {
+  return item.code || item.key || 'K1'
+}
+
+function formatCitationExcerpt(excerpt?: string | null): string {
+  if (!excerpt) return ''
+  return excerpt
+    .replace(/^【[^】]+】\s*/g, '')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 function openCitationDrawer(citations: AiCitationItem[], key = ''): void {
   if (!citations.length) return
   drawerCitations.value = citations
-  activeCitationKey.value = key || citations[0]?.key || ''
+  activeCitationKey.value = key || citationBadge(citations[0]!)
   drawerOpen.value = true
 }
 
@@ -386,9 +424,9 @@ onBeforeUnmount(stopStreaming)
             <Sparkles :size="14" />
           </span>
           <div>
-            <h1 class="text-sm font-bold text-slate-900">LotFlow AI 交易助手</h1>
+            <h1 class="text-sm font-bold text-slate-900">LotFlow AI 顾问</h1>
             <p class="hidden text-[11px] text-slate-400 sm:block">
-              平台规则问答 · 个人拍品与钱包查询 · 改价下架确认
+              规则解答 · 定价参考 · 账户查询 · 改价确认
             </p>
           </div>
         </div>
@@ -412,9 +450,9 @@ onBeforeUnmount(stopStreaming)
             <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white">
               <Bot :size="24" />
             </span>
-            <h2 class="mt-4 text-xl font-bold tracking-tight text-slate-900">有什么可以帮你处理？</h2>
+            <h2 class="mt-4 text-xl font-bold tracking-tight text-slate-900">有什么可以帮你的？</h2>
             <p class="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-slate-500">
-              我可以依据平台规则解答交易疑问并附带可点击溯源条款 [K1]，帮你查询个人拍品和钱包余额，或整理需要你亲自确认的改价与下架方案。
+              我可以帮你查平台规则、估算售价、查询账户余额与在售商品，或协助整理需你确认的改价与下架方案。
             </p>
             <div class="mt-8 grid gap-3 text-left sm:grid-cols-2">
               <button
@@ -629,7 +667,7 @@ onBeforeUnmount(stopStreaming)
               v-model="input"
               rows="2"
               maxlength="2000"
-              placeholder="输入交易规则问题、查询个人拍品/钱包，或提出改价/下架请求…（Enter 发送，Shift+Enter 换行）"
+              placeholder="问问规则、估个价、查查余额，或让顾问协助调整价格…（Enter 发送，Shift+Enter 换行）"
               class="max-h-36 flex-1 resize-none bg-transparent px-2.5 py-1.5 text-sm text-slate-900 outline-none placeholder:text-slate-400"
               @keydown.enter.exact.prevent="sendQuestion()"
             />
@@ -678,18 +716,18 @@ onBeforeUnmount(stopStreaming)
       </div>
       <div class="flex-1 space-y-3 overflow-y-auto p-4">
         <div
-          v-for="item in drawerCitations"
-          :key="item.key"
+          v-for="(item, idx) in drawerCitations"
+          :key="`${citationBadge(item)}-${idx}`"
           class="rounded-xl border bg-white p-3.5 transition-colors"
           :class="
-            activeCitationKey === item.key
+            activeCitationKey === citationBadge(item)
               ? 'border-slate-900 ring-1 ring-slate-900'
               : 'border-slate-200'
           "
         >
           <div class="flex items-center justify-between gap-2">
             <span class="rounded-full bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
-              {{ item.key }}
+              {{ citationBadge(item) }}
             </span>
             <span
               v-if="typeof item.rerankScore === 'number'"
@@ -699,11 +737,11 @@ onBeforeUnmount(stopStreaming)
             </span>
           </div>
           <p class="mt-2 text-xs font-bold text-slate-900">{{ item.title }}</p>
-          <p v-if="item.sourcePath" class="mt-0.5 font-mono text-[10px] text-slate-400">
-            {{ item.sourcePath }}
+          <p class="mt-0.5 text-[11px] text-slate-400">
+            来源：{{ friendlyRuleSource(item.sourcePath) }}
           </p>
           <p v-if="item.excerpt" class="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-600">
-            {{ item.excerpt }}
+            {{ formatCitationExcerpt(item.excerpt) }}
           </p>
         </div>
       </div>

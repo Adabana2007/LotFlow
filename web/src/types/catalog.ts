@@ -31,7 +31,9 @@ export interface MarketLot {
   artwork: ArtworkKind
   tone: string
   sellerName: string | null
+  sellerCreditScore: number | null
   autoDowngrade: boolean
+  categoryCode: string
   category: string
   conditionCode: string
   condition: string

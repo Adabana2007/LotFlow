@@ -579,7 +579,7 @@ async def stream_answer(
                     node_name = (metadata or {}).get("langgraph_node", "")
                     if (
                         node_name in ("answer_with_rules", "run_agent")
-                        and isinstance(msg_chunk, (AIMessageChunk, AIMessage))
+                        and isinstance(msg_chunk, AIMessageChunk)
                         and not getattr(msg_chunk, "tool_calls", None)
                         and not getattr(msg_chunk, "tool_call_chunks", None)
                     ):

@@ -85,17 +85,16 @@ onMounted(load)
 <template>
   <div class="space-y-6">
     <PageHeading
-      eyebrow="WALLET"
-      title="虚拟钱包"
-      description="每笔充值、保证金冻结与担保结算都会生成独立不可篡改的资金流水。"
+      title="我的余额"
+      description="查看可用余额、竞拍冻结保证金与每一笔收支明细。"
     >
       <template #actions>
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+          class="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
           @click="rechargeVisible = true"
         >
-          <Plus :size="14" /> 模拟充值
+          <Plus :size="14" /> 充值余额
         </button>
       </template>
     </PageHeading>
@@ -135,7 +134,7 @@ onMounted(load)
           </button>
         </div>
         <span class="inline-flex items-center gap-1 text-xs text-emerald-700">
-          <ShieldCheck :size="14" /> 账本只追加不篡改
+          <ShieldCheck :size="14" /> 平台资金安全托管
         </span>
       </div>
 
@@ -182,10 +181,10 @@ onMounted(load)
       @action="load"
     />
 
-    <ElDialog v-model="rechargeVisible" title="虚拟钱包充值" width="440px">
+    <ElDialog v-model="rechargeVisible" title="账户余额充值" width="440px">
       <div class="space-y-4">
         <p class="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-          仅用于演示与测试环境，支持防重复入账保护，不接入真实银行卡。
+          充值金额将即时计入可用余额，可用于竞拍保证金与订单担保支付。
         </p>
         <div>
           <label class="mb-1.5 block text-xs font-semibold text-slate-700">充值金额 (¥)</label>

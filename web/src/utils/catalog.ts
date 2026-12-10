@@ -8,29 +8,27 @@ export const channelLabels: Record<ChannelType, string> = {
   shop: '商城',
 }
 
-const artworkByCategory: Record<string, ArtworkKind> = {
-  camera: 'camera',
-  game: 'console',
-  instrument: 'guitar',
-  craft: 'mug',
-  collectible: 'figurine',
-  watch: 'watch',
-  audio: 'speaker',
-  cards: 'cards',
-}
-
 function artworkFor(categoryCode: string, index: number): ArtworkKind {
-  const normalized = categoryCode.toLowerCase()
-  if (normalized.includes('camera')) return 'camera'
-  if (normalized.includes('game')) return 'console'
-  if (normalized.includes('instrument') || normalized.includes('guitar')) return 'guitar'
-  if (normalized.includes('craft') || normalized.includes('ceramic') || normalized.includes('mug')) return 'mug'
-  if (normalized.includes('card')) return 'cards'
-  if (normalized.includes('watch')) return 'watch'
-  if (normalized.includes('figure') || normalized.includes('collect')) return 'figurine'
-  if (normalized.includes('audio') || normalized.includes('speaker')) return 'speaker'
-  const fallback = Object.entries(artworkByCategory).find(([key]) => normalized.includes(key))
-  return fallback?.[1] || (['camera', 'console', 'mug', 'guitar'] as const)[index % 4] || 'camera'
+  switch (categoryCode) {
+    case 'PHONE_PC':
+      return 'console'
+    case 'DIGITAL_AUDIO':
+      return index % 2 === 0 ? 'camera' : 'speaker'
+    case 'TOYS_CARDS':
+      return index % 2 === 0 ? 'figurine' : 'cards'
+    case 'FASHION_BAG':
+      return 'watch'
+    case 'WATCH_JEWELRY':
+      return 'watch'
+    case 'HOME_APPLIANCE':
+      return 'mug'
+    case 'SPORTS_MUSIC':
+      return 'guitar'
+    case 'ART_COLLECTIBLE':
+      return 'vase'
+    default:
+      return (['camera', 'console', 'mug', 'guitar'] as const)[index % 4] || 'camera'
+  }
 }
 
 export function channelForStatus(status: string, fallback: ChannelType = 'auction'): ChannelType {
@@ -58,8 +56,8 @@ export function listingToMarketLot(
     lotNo: `#${listing.id}`,
     channel,
     title: listing.title,
-    subtitle: listing.defects || listing.description,
-    description: listing.description,
+    subtitle: listing.description || listing.defects || '',
+    description: listing.description || '',
     price,
     startPrice: listing.startPrice,
     seckillPrice: listing.seckillPrice,
@@ -70,8 +68,10 @@ export function listingToMarketLot(
     status: listing.status,
     artwork: artworkFor(listing.categoryCode, index),
     tone: assetClass(index),
-    sellerName: null,
+    sellerName: listing.sellerName || null,
+    sellerCreditScore: listing.sellerCreditScore ?? null,
     autoDowngrade: listing.autoDowngrade,
+    categoryCode: listing.categoryCode,
     category: categoryText(listing.categoryCode),
     conditionCode: listing.conditionCode,
     condition: conditionText(listing.conditionCode),

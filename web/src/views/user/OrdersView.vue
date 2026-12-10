@@ -23,10 +23,10 @@ const status = ref('')
 const statusChoices = [
   { value: '', label: '全部状态' },
   { value: 'PENDING_PAYMENT', label: '待付款' },
-  { value: 'SECOND_CHANCE', label: '顺延待付款' },
+  { value: 'SECOND_CHANCE', label: '候补待付款' },
   { value: 'PAID', label: '待发货' },
   { value: 'SHIPPED', label: '待收货' },
-  { value: 'DISPUTED', label: '争议中' },
+  { value: 'DISPUTED', label: '售后处理中' },
   { value: 'COMPLETED', label: '已完成' },
 ]
 
@@ -79,10 +79,10 @@ onMounted(() => load(true))
 
 <template>
   <div class="space-y-5">
-    <PageHeading eyebrow="ORDERS" title="我的订单" description="汇总买方与卖方履约订单，支持虚拟钱包支付、物流录入、确认收货与争议申请。">
+    <PageHeading title="我的订单" description="管理你买到和卖出的全部订单，支持余额付款、发货跟踪与售后申请。">
       <template #actions>
-        <RouterLink to="/workspace/listings" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-900">
-          <ShoppingBag :size="14" /> 我的拍品
+        <RouterLink to="/workspace/listings" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-900">
+          <ShoppingBag :size="14" /> 我发布的
         </RouterLink>
       </template>
     </PageHeading>

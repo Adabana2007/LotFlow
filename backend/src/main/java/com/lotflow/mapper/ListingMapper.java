@@ -32,13 +32,15 @@ public interface ListingMapper extends BaseMapper<ListingDO> {
 
     @Select("""
             <script>
-            select id, seller_id, title, description, defects, category_code, condition_code,
-                   start_price, seckill_price, shop_price, status, scheduled_start, images_json
-            from listing
-            where is_deleted = false
-              and status in ('SCHEDULED', 'AUCTION_LIVE', 'SECKILL', 'SHOP')
-              <if test="cursor != null">and id &lt; #{cursor}</if>
-            order by id desc
+            select l.id, l.seller_id, l.title, l.description, l.defects, l.category_code, l.condition_code,
+                   l.start_price, l.seckill_price, l.shop_price, l.status, l.scheduled_start, l.images_json,
+                   u.display_name as seller_display_name, u.credit_score as seller_credit_score
+            from listing l
+            left join app_user u on u.id = l.seller_id
+            where l.is_deleted = false
+              and l.status in ('SCHEDULED', 'AUCTION_LIVE', 'SECKILL', 'SHOP')
+              <if test="cursor != null">and l.id &lt; #{cursor}</if>
+            order by l.id desc
             limit #{limit}
             </script>
             """)
@@ -46,15 +48,17 @@ public interface ListingMapper extends BaseMapper<ListingDO> {
 
     @Select("""
             <script>
-            select id, seller_id, title, description, defects, category_code, condition_code,
-                   start_price, seckill_price, shop_price, status, scheduled_start, images_json
-            from listing
-            where is_deleted = false
-              and status in ('SCHEDULED', 'AUCTION_LIVE', 'SECKILL', 'SHOP')
-              and (title ilike concat('%', #{keyword}, '%')
-                   or description ilike concat('%', #{keyword}, '%'))
-              <if test="cursor != null">and id &lt; #{cursor}</if>
-            order by id desc
+            select l.id, l.seller_id, l.title, l.description, l.defects, l.category_code, l.condition_code,
+                   l.start_price, l.seckill_price, l.shop_price, l.status, l.scheduled_start, l.images_json,
+                   u.display_name as seller_display_name, u.credit_score as seller_credit_score
+            from listing l
+            left join app_user u on u.id = l.seller_id
+            where l.is_deleted = false
+              and l.status in ('SCHEDULED', 'AUCTION_LIVE', 'SECKILL', 'SHOP')
+              and (l.title ilike concat('%', #{keyword}, '%')
+                   or l.description ilike concat('%', #{keyword}, '%'))
+              <if test="cursor != null">and l.id &lt; #{cursor}</if>
+            order by l.id desc
             limit #{limit}
             </script>
             """)
@@ -64,12 +68,14 @@ public interface ListingMapper extends BaseMapper<ListingDO> {
 
     @Select("""
             <script>
-            select id, seller_id, title, description, defects, category_code, condition_code,
-                   start_price, seckill_price, shop_price, status, scheduled_start, images_json
-            from listing
-            where is_deleted = false
-              and status in ('SCHEDULED', 'AUCTION_LIVE', 'SECKILL', 'SHOP')
-              and id in
+            select l.id, l.seller_id, l.title, l.description, l.defects, l.category_code, l.condition_code,
+                   l.start_price, l.seckill_price, l.shop_price, l.status, l.scheduled_start, l.images_json,
+                   u.display_name as seller_display_name, u.credit_score as seller_credit_score
+            from listing l
+            left join app_user u on u.id = l.seller_id
+            where l.is_deleted = false
+              and l.status in ('SCHEDULED', 'AUCTION_LIVE', 'SECKILL', 'SHOP')
+              and l.id in
               <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
             </script>
             """)

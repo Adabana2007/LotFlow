@@ -190,9 +190,8 @@ onMounted(async () => {
 <template>
   <div class="space-y-5">
     <PageHeading
-      eyebrow="MESSAGES"
-      title="交易消息"
-      description="消息会安全保存并实时送达，网络恢复后自动补齐记录；涉及站外转账将自动进行安全提醒。"
+      title="私信消息"
+      description="与买家或卖家实时沟通物品细节，聊天记录安全保存，切勿轻信站外转账。"
     >
       <template #actions>
         <StatusPill
@@ -306,7 +305,7 @@ onMounted(async () => {
 
           <div class="flex items-center gap-2 rounded-lg bg-slate-100/80 px-3 py-2 text-[11px] text-slate-500">
             <ShieldAlert :size="14" class="shrink-0 text-amber-600" />
-            <span>平台风控仅做风险提示与人工复核，不自动封号；请勿进行站外转账。</span>
+            <span>安全提示：请通过平台担保完成支付，切勿向他人站外转账。</span>
           </div>
         </div>
 
@@ -335,7 +334,7 @@ onMounted(async () => {
       <div v-else class="flex flex-col items-center justify-center p-10 text-center text-xs text-slate-400 lg:col-span-8">
         <MessageCircle :size="28" class="mb-2 text-slate-300" />
         <p class="font-semibold text-slate-700">选择一个会话开始沟通</p>
-        <p class="mt-1">所有交易沟通记录均会安全存档，用于履约及争议核验。</p>
+        <p class="mt-1">沟通记录会安全保存，方便交易核对与售后保障。</p>
       </div>
     </div>
   </div>

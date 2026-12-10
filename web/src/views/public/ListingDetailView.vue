@@ -4,13 +4,13 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   ArrowLeft,
-  Bot,
   Clock,
   Gavel,
   MessagesSquare,
   Radio,
   ShieldCheck,
   Sparkles,
+  Wallet,
   WifiOff,
   Zap,
 } from 'lucide-vue-next'
@@ -32,7 +32,14 @@ import type {
 } from '@/types/api'
 import type { ChannelType, MarketLot } from '@/types/catalog'
 import { channelForStatus, listingToMarketLot } from '@/utils/catalog'
-import { formatDateTime, formatMoney, statusText } from '@/utils/format'
+import {
+  calcSavedAmount,
+  creditLevelText,
+  formatDateTime,
+  formatMoney,
+  formatMoneyShort,
+  statusText,
+} from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -67,13 +74,19 @@ const galleryUrls = computed(() =>
   (lot.value?.imageUrls || []).filter((url) => !failedImages.value[url]),
 )
 const activeImageUrl = computed(() => galleryUrls.value[activeImageIndex.value] || galleryUrls.value[0] || null)
-const channelLabel = computed(() => ({ auction: '公开拍卖', seckill: '24h 秒杀', shop: '一口价商城' })[channel.value])
+const channelLabel = computed(() => ({ auction: '实时拍卖', seckill: '24h 限时秒杀', shop: '一口价商城' })[channel.value])
+const channelBackRoute = computed(() => ({ auction: '/auctions', seckill: '/seckill', shop: '/shop' })[channel.value])
 const channelTone = computed(() => ({ auction: 'auction', seckill: 'seckill', shop: 'shop' } as const)[channel.value])
 const currentPrice = computed(() => lot.value?.price || listing.value?.startPrice || '0.00')
+const savedAmount = computed(() =>
+  channel.value === 'auction' ? 0 : calcSavedAmount(listing.value?.startPrice, currentPrice.value),
+)
 const deadline = computed(() => auction.value?.endTime || null)
 const canBid = computed(() => channel.value === 'auction' && listing.value?.status === 'AUCTION_LIVE' && Boolean(auction.value))
 const canPurchase = computed(() => listing.value?.status === channel.value.toUpperCase())
 const isLeading = computed(() => Boolean(auth.user?.id && auction.value?.highestBidderId === auth.user.id))
+const sellerName = computed(() => listing.value?.sellerName || '实名卖家')
+const sellerCreditLabel = computed(() => creditLevelText(listing.value?.sellerCreditScore))
 
 function toCents(money: string): bigint {
   const cleaned = money.trim()
@@ -109,7 +122,7 @@ const quickBidOptions = computed(() => {
 const estimatedDeposit = computed(() => {
   const cents = toCents(bidAmount.value)
   if (cents <= 0n) return '—'
-  // 与后端 Money.buyerDeposit 严格一致：出价 5% 向上取整至元，下限 ¥20、上限 ¥2000
+  // 与后端 Money.buyerDeposit 一致：出价 5% 向上取整至元，下限 ¥20、上限 ¥2000
   const fivePercentYuanCeil = (cents * 5n + 9999n) / 10000n
   const depositCents = fivePercentYuanCeil * 100n
   const clamped = depositCents < 2000n ? 2000n : depositCents > 200000n ? 200000n : depositCents
@@ -156,7 +169,7 @@ function attachAuctionRealtime(auctionId: string): void {
     }
 
     if (payload.extended) {
-      extensionBanner.value = `触发防狙击延拍机制，截拍时间已自动顺延至 ${formatDateTime(payload.endTime)}`
+      extensionBanner.value = `触发防抢拍延拍，截拍时间已自动顺延至 ${formatDateTime(payload.endTime)}`
     }
   })
 }
@@ -228,7 +241,7 @@ async function placeBid(): Promise<void> {
         ...recentBids.value,
       ].slice(0, 20)
     }
-    ElMessage.success('出价成功，对应保证金已按规则冻结')
+    ElMessage.success('出价成功，对应保证金已冻结')
   } catch (cause) {
     ElMessage.error(errorMessage(cause))
   } finally {
@@ -239,7 +252,7 @@ async function placeBid(): Promise<void> {
 async function purchase(): Promise<void> {
   if (!requireLogin() || acting.value) return
   if (!canPurchase.value) {
-    ElMessage.warning(`当前商品不在${channelLabel.value}可售状态`)
+    ElMessage.warning(`当前物品不在${channelLabel.value}可售状态`)
     return
   }
   acting.value = true
@@ -250,7 +263,7 @@ async function purchase(): Promise<void> {
         'Idempotency-Key': createIdempotencyKey(channel.value === 'seckill' ? 'seckill-order' : 'shop-order'),
       },
     })
-    ElMessage.success('订单已创建，单件库存已为你锁定')
+    ElMessage.success('下单成功，已为你锁定商品，请及时完成付款')
     await router.push(`/orders/${order.id}`)
   } catch (cause) {
     ElMessage.error(errorMessage(cause))
@@ -262,7 +275,7 @@ async function purchase(): Promise<void> {
 async function openConversation(): Promise<void> {
   if (!requireLogin() || acting.value) return
   if (listing.value?.sellerId === auth.user?.id) {
-    ElMessage.info('这是你发布的拍品，无需向自己发起会话')
+    ElMessage.info('这是你发布的物品，无需向自己发私信')
     return
   }
   acting.value = true
@@ -279,11 +292,14 @@ async function openConversation(): Promise<void> {
   }
 }
 
-watch(() => route.params.id, () => {
-  activeImageIndex.value = 0
-  failedImages.value = {}
-  void load()
-})
+watch(
+  () => route.params.id,
+  () => {
+    activeImageIndex.value = 0
+    failedImages.value = {}
+    void load()
+  },
+)
 onMounted(load)
 </script>
 
@@ -294,33 +310,25 @@ onMounted(load)
   </div>
 
   <div v-else-if="lot && listing" class="space-y-6">
-    <!-- Breadcrumb & Header -->
+    <!-- 顶部面包屑 -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <RouterLink
-        to="/auctions"
+        :to="channelBackRoute"
         class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900"
       >
-        <ArrowLeft :size="14" /> 返回拍场大厅
+        <ArrowLeft :size="14" /> 返回{{ channelLabel }}
       </RouterLink>
-      <div class="flex items-center gap-2">
-        <RouterLink
-          :to="{ path: '/assistant', query: { prompt: `请帮我解读拍品 #${listing.id}「${listing.title}」的竞拍保证金与退还规则` } }"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-900"
-        >
-          <Sparkles :size="13" class="text-red-600" /> 问 AI 助手
-        </RouterLink>
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-900"
-          @click="openConversation"
-        >
-          <MessagesSquare :size="13" /> 联系卖家
-        </button>
-      </div>
+
+      <RouterLink
+        :to="{ path: '/assistant', query: { prompt: `帮我看看「${listing.title}」现在的价格 ${formatMoneyShort(currentPrice)} 是否合理，以及参与交易的保证金和售后规则` } }"
+        class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-900"
+      >
+        <Sparkles :size="13" class="text-red-600" /> 问问 AI 顾问
+      </RouterLink>
     </div>
 
     <div class="grid items-start gap-8 lg:grid-cols-12">
-      <!-- Left: Photo Gallery + Disclosed Facts + Live Bid Timeline -->
+      <!-- 左侧：高清实拍图 + 物品详情 + 出价记录 -->
       <div class="space-y-6 lg:col-span-7">
         <div v-if="activeImageUrl" class="space-y-3">
           <div class="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100">
@@ -330,11 +338,6 @@ onMounted(load)
               class="h-full w-full object-cover"
               @error="failedImages = { ...failedImages, [activeImageUrl]: true }"
             />
-            <span
-              class="absolute top-3.5 left-3.5 rounded-lg bg-slate-950/75 px-2.5 py-1 font-mono text-xs font-semibold text-white backdrop-blur-sm"
-            >
-              {{ lot.lotNo }}
-            </span>
           </div>
           <div v-if="galleryUrls.length > 1" class="flex gap-2.5 overflow-x-auto pb-1">
             <button
@@ -351,35 +354,50 @@ onMounted(load)
         </div>
         <ProductArtwork v-else :kind="lot.artwork" :tone="lot.tone" :lot-no="lot.lotNo" large />
 
+        <!-- 物品描述与细节说明 -->
         <div class="rounded-2xl border border-slate-200/80 bg-white p-6">
           <div class="flex flex-wrap items-center gap-2">
             <StatusPill :text="channelLabel" :tone="channelTone" :dot="channel === 'auction'" />
-            <StatusPill :text="statusText(listing.status)" :tone="listing.status === 'AUCTION_LIVE' ? 'success' : 'neutral'" />
-            <span class="font-mono text-xs text-slate-400">{{ lot.category }} · {{ lot.condition }}</span>
+            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+              {{ lot.category }}
+            </span>
+            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+              {{ lot.condition }}
+            </span>
           </div>
-          <h1 class="mt-3 text-2xl font-bold tracking-tight text-slate-900">{{ listing.title }}</h1>
-          <p class="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{{ listing.description }}</p>
+          <h1 class="mt-3 text-2xl font-extrabold tracking-tight text-slate-950">{{ listing.title }}</h1>
+          <p class="mt-2.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{{ listing.description }}</p>
 
           <dl class="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
-            <div class="rounded-xl bg-slate-50 p-3.5">
-              <dt class="text-[11px] font-semibold text-slate-400 uppercase">卖家已披露瑕疵</dt>
-              <dd class="mt-1 text-xs leading-relaxed text-slate-800">{{ listing.defects || '卖家未填写额外瑕疵说明' }}</dd>
+            <div class="rounded-xl bg-slate-50 p-4">
+              <dt class="text-xs font-bold text-slate-700">成色与细节说明</dt>
+              <dd class="mt-1 text-xs leading-relaxed text-slate-600">
+                {{ listing.defects || '外观功能正常，卖家未补充额外瑕疵说明。' }}
+              </dd>
             </div>
-            <div class="rounded-xl bg-slate-50 p-3.5">
-              <dt class="text-[11px] font-semibold text-slate-400 uppercase">流拍降级策略</dt>
-              <dd class="mt-1 text-xs leading-relaxed text-slate-800">
-                {{ listing.autoDowngrade ? '已授权：流拍后自动进入 24h 秒杀 → 30d 商城' : '未授权：流拍后进入 24h 卖家人工决策期' }}
+            <div class="rounded-xl bg-slate-50 p-4">
+              <dt class="text-xs font-bold text-slate-700">后续售卖安排</dt>
+              <dd class="mt-1 text-xs leading-relaxed text-slate-600">
+                <template v-if="listing.autoDowngrade && listing.seckillPrice">
+                  如本场未拍出，将自动以 {{ formatMoneyShort(listing.seckillPrice) }} 开启 24 小时限时秒杀，随后转入一口价商城。
+                </template>
+                <template v-else-if="listing.autoDowngrade">
+                  如本场未拍出，将自动转入 24 小时限时秒杀与一口价商城继续出售。
+                </template>
+                <template v-else>
+                  如本场未拍出，由卖家自行决定后续转售方式或下架。
+                </template>
               </dd>
             </div>
           </dl>
         </div>
 
-        <!-- Live Bid Timeline (Auction Mode) -->
+        <!-- 实时出价记录（拍卖模式） -->
         <section v-if="auction" class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
           <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
             <div class="flex items-center gap-2">
               <Gavel :size="16" class="text-slate-700" />
-              <h2 class="text-sm font-bold text-slate-900">实时出价记录</h2>
+              <h2 class="text-sm font-bold text-slate-900">出价记录</h2>
               <span class="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
                 {{ auction.bidCount }} 次
               </span>
@@ -388,13 +406,13 @@ onMounted(load)
               v-if="realtime.connected.value"
               class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700"
             >
-              <Radio :size="13" class="animate-pulse" /> 实时同步中
+              <Radio :size="13" class="animate-pulse" /> 实时更新中
             </span>
             <span v-else-if="!auth.isAuthenticated" class="text-xs text-slate-400">
-              登录后开启实时跳价推送
+              登录后实时同步最新出价
             </span>
             <span v-else class="inline-flex items-center gap-1 text-xs text-amber-600">
-              <WifiOff :size="13" /> 连接同步中
+              <WifiOff :size="13" /> 重连中
             </span>
           </div>
 
@@ -428,17 +446,17 @@ onMounted(load)
             </div>
           </div>
           <div v-else class="px-6 py-8 text-center text-xs text-slate-400">
-            当前暂无出价，成为第一位出价者吧。
+            还没有人出价，快来抢先出第一口价吧。
           </div>
         </section>
       </div>
 
-      <!-- Right: Sticky Bidding / Purchase Console -->
-      <aside class="lg:sticky lg:top-[84px] lg:col-span-5">
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <!-- 右侧：价格操作区 + 卖家信息卡 -->
+      <aside class="space-y-4 lg:sticky lg:top-[84px] lg:col-span-5">
+        <section class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-500">
-              {{ channel === 'auction' ? '当前最高价' : channel === 'seckill' ? '24h 秒杀价' : '商城一口价' }}
+            <span class="text-xs font-semibold text-slate-500">
+              {{ channel === 'auction' ? '当前最高价' : channel === 'seckill' ? '24h 限时秒杀价' : '商城一口价' }}
             </span>
             <StatusPill
               v-if="isLeading"
@@ -448,28 +466,41 @@ onMounted(load)
             />
             <StatusPill
               v-else
-              :text="realtime.connected.value ? '实时同步' : '服务端定价'"
-              :tone="realtime.connected.value ? 'success' : 'neutral'"
+              :text="statusText(listing.status)"
+              :tone="channelTone"
             />
           </div>
 
           <div
             :key="priceFlashKey"
-            class="mt-2 rounded-lg px-1 py-1 font-mono text-4xl font-extrabold tracking-tight tabular-nums"
-            :class="[
-              channel === 'auction' ? 'text-red-600' : 'text-slate-900',
-              priceFlashKey > 0 ? 'animate-price-pulse' : '',
-            ]"
+            class="mt-2 flex items-baseline gap-2.5 rounded-lg py-1"
+            :class="priceFlashKey > 0 ? 'animate-price-pulse' : ''"
           >
-            {{ formatMoney(currentPrice) }}
+            <strong
+              class="font-mono text-4xl font-extrabold tracking-tight tabular-nums"
+              :class="channel === 'shop' ? 'text-slate-950' : 'text-red-600'"
+            >
+              {{ formatMoneyShort(currentPrice) }}
+            </strong>
+            <span
+              v-if="savedAmount > 0"
+              class="font-mono text-sm text-slate-400 line-through tabular-nums"
+            >
+              {{ formatMoneyShort(listing.startPrice) }}
+            </span>
+            <span
+              v-if="savedAmount > 0"
+              class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-700"
+            >
+              省 ¥{{ Math.round(savedAmount) }}
+            </span>
           </div>
 
-          <div class="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+          <div v-if="deadline" class="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
             <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
-              <Clock :size="14" /> {{ channel === 'auction' ? '距离截拍' : '渠道时效' }}
+              <Clock :size="14" /> 距离截拍
             </span>
-            <CountdownText v-if="deadline" :deadline="deadline" large />
-            <span v-else class="text-xs font-medium text-slate-600">以平台渠道状态为准</span>
+            <CountdownText :deadline="deadline" large />
           </div>
 
           <div
@@ -480,12 +511,12 @@ onMounted(load)
             <span>{{ extensionBanner }}</span>
           </div>
 
-          <!-- Auction Bid Controls -->
+          <!-- 拍卖出价操作 -->
           <template v-if="channel === 'auction'">
             <div class="mt-5 space-y-3">
               <div class="flex items-center justify-between text-xs">
-                <label class="font-semibold text-slate-700" for="bid-amount-input">你的出价金额</label>
-                <span class="font-mono text-slate-500 tabular-nums">最低有效 {{ formatMoney(minimumNextBid) }}</span>
+                <label class="font-semibold text-slate-700" for="bid-amount-input">输入你的出价</label>
+                <span class="font-mono text-slate-500 tabular-nums">最低需出 {{ formatMoneyShort(minimumNextBid) }}</span>
               </div>
 
               <div class="relative">
@@ -503,67 +534,95 @@ onMounted(load)
                   v-for="opt in quickBidOptions"
                   :key="opt.label"
                   type="button"
-                  class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-center transition-colors hover:border-slate-900 hover:bg-white"
+                  class="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-center transition-colors hover:border-slate-900 hover:bg-white"
                   @click="bidAmount = opt.amount"
                 >
                   <span class="block text-[10px] text-slate-500">{{ opt.label }}</span>
-                  <span class="font-mono text-xs font-semibold text-slate-900 tabular-nums">{{ formatMoney(opt.amount) }}</span>
+                  <span class="font-mono text-xs font-bold text-slate-900 tabular-nums">{{ formatMoneyShort(opt.amount) }}</span>
                 </button>
               </div>
 
-              <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3.5 py-2 text-xs text-slate-600">
-                <span>预计冻结保证金 (5% · ¥20~¥2000)</span>
+              <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                <span>需冻结保证金（未拍中自动退还）</span>
                 <strong class="font-mono text-slate-900 tabular-nums">{{ estimatedDeposit }}</strong>
               </div>
 
               <button
                 type="button"
                 :disabled="acting || !canBid"
-                class="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-400"
+                class="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-red-600 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-400"
                 @click="placeBid"
               >
                 <Gavel :size="16" />
-                {{ acting ? '提交出价中…' : canBid ? '确认出价并冻结保证金' : '当前场次不可出价' }}
+                {{ acting ? '出价提交中…' : canBid ? '立即出价' : '当前暂不可出价' }}
               </button>
             </div>
           </template>
 
-          <!-- Seckill / Shop Controls -->
+          <!-- 秒杀 / 一口价商城操作 -->
           <template v-else>
             <dl class="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-100 bg-slate-50/70 px-4 text-xs">
               <div class="flex justify-between py-2.5">
-                <dt class="text-slate-500">单品库存</dt>
-                <dd class="font-semibold text-slate-900">仅 1 件（单库存单元）</dd>
+                <dt class="text-slate-500">库存状态</dt>
+                <dd class="font-semibold text-slate-900">现货 1 件</dd>
               </div>
               <div class="flex justify-between py-2.5">
-                <dt class="text-slate-500">买家保证金</dt>
-                <dd class="font-semibold text-emerald-700">{{ channel === 'seckill' ? '秒杀免保证金' : '钱包担保支付' }}</dd>
+                <dt class="text-slate-500">保证金要求</dt>
+                <dd class="font-semibold text-emerald-700">{{ channel === 'seckill' ? '免保证金' : '无需保证金' }}</dd>
               </div>
               <div class="flex justify-between py-2.5">
-                <dt class="text-slate-500">付款窗口</dt>
-                <dd class="font-semibold text-slate-900">{{ channel === 'seckill' ? '下单后 15 分钟内' : '按订单截止时间' }}</dd>
+                <dt class="text-slate-500">付款时限</dt>
+                <dd class="font-semibold text-slate-900">{{ channel === 'seckill' ? '下单后 15 分钟内完成支付' : '下单后按页面提示支付' }}</dd>
               </div>
             </dl>
             <button
               type="button"
               :disabled="acting || !canPurchase"
-              class="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-bold text-white transition-colors hover:bg-red-600 disabled:bg-slate-200 disabled:text-slate-400"
+              class="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-slate-950 text-sm font-bold text-white transition-colors hover:bg-red-600 disabled:bg-slate-200 disabled:text-slate-400"
               @click="purchase"
             >
-              {{ acting ? '正在锁单…' : canPurchase ? (channel === 'seckill' ? '立即抢购（锁单 15 分钟）' : '立即一口价购买') : '当前渠道不可购买' }}
+              {{ acting ? '正在下单…' : canPurchase ? (channel === 'seckill' ? '立即抢购' : '立即购买') : '当前暂不可购买' }}
             </button>
           </template>
 
-          <div class="mt-5 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
-            <div class="flex items-start gap-2">
-              <ShieldCheck :size="14" class="mt-0.5 shrink-0 text-emerald-600" />
-              <span>出价由平台实时校验并防重复扣款；结拍前 2 分钟内出价自动触发防狙击延拍。</span>
+          <!-- 交易保障 -->
+          <div class="mt-5 space-y-2.5 border-t border-slate-100 pt-4 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+              <ShieldCheck :size="14" class="shrink-0 text-emerald-600" />
+              <span>平台担保交易，确认收货无误后才向卖家结算货款</span>
             </div>
-            <div class="flex items-start gap-2">
-              <Bot :size="14" class="mt-0.5 shrink-0 text-slate-500" />
-              <span>AI 仅提供规则解释与描述辅助，不参与出价、资金冻结与最终成交裁定。</span>
+            <div class="flex items-center gap-2">
+              <Wallet :size="14" class="shrink-0 text-slate-500" />
+              <span>{{ channel === 'auction' ? '出价被超越或未拍中时，保证金即时退回账户余额' : '如遇货不对板，可在收货确认前申请平台介入' }}</span>
             </div>
           </div>
+        </section>
+
+        <!-- 卖家名片卡 -->
+        <section class="flex items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5">
+          <div class="flex min-w-0 items-center gap-3">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-white">
+              {{ sellerName.slice(0, 1) }}
+            </div>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-bold text-slate-900">{{ sellerName }}</p>
+              <div class="mt-0.5 flex items-center gap-2 text-xs">
+                <span class="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                  <ShieldCheck :size="12" /> {{ sellerCreditLabel }}
+                </span>
+                <span v-if="listing.sellerCreditScore" class="text-slate-400">
+                  信用分 {{ listing.sellerCreditScore }}
+                </span>
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition-colors hover:border-slate-900 hover:bg-slate-50"
+            @click="openConversation"
+          >
+            <MessagesSquare :size="13" /> 私信卖家
+          </button>
         </section>
       </aside>
     </div>
@@ -571,8 +630,8 @@ onMounted(load)
 
   <EmptyState
     v-else
-    :title="error ? '拍品信息读取失败' : '拍品不存在'"
-    :description="error || '请确认链接地址是否正确，或返回拍场大厅重新浏览。'"
+    :title="error ? '商品信息加载失败' : '商品不存在或已下架'"
+    :description="error || '请确认链接地址是否正确，或返回首页逛逛其他好物。'"
     :action-text="error ? '重试' : ''"
     @action="load"
   />

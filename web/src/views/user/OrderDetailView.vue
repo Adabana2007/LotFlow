@@ -69,7 +69,7 @@ async function pay(): Promise<void> {
       method: 'POST',
       headers: { 'Idempotency-Key': createIdempotencyKey('payment') },
     })
-    ElMessage.success('钱包支付成功，已进入履约阶段')
+    ElMessage.success('付款成功，等待卖家发货')
   } catch (error) {
     ElMessage.error(errorMessage(error))
     if (String((error as { status?: number }).status) === '409') await load()
@@ -158,16 +158,16 @@ onMounted(load)
     >
       <template #actions>
         <StatusPill :text="statusText(order.status)" :tone="order.status === 'DISPUTED' ? 'danger' : isPendingPayment ? 'warning' : 'success'" />
-        <RouterLink to="/messages" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-900">
-          <MessageSquareText :size="14" /> 交易消息
+        <RouterLink to="/messages" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-900">
+          <MessageSquareText :size="14" /> 私信对方
         </RouterLink>
       </template>
     </PageHeading>
 
     <div v-if="isPendingPayment && order.paymentDeadline" class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-slate-900 px-5 py-4 text-white">
       <div>
-        <p class="text-xs font-semibold text-amber-300">库存已为你锁定，请在截止前完成虚拟钱包付款</p>
-        <p class="mt-0.5 text-[11px] text-slate-300">超时未支付将自动关闭订单并释放库存。</p>
+        <p class="text-xs font-semibold text-amber-300">商品已为你锁定，请在截止时间前完成余额付款</p>
+        <p class="mt-0.5 text-[11px] text-slate-300">超时未付款将自动取消订单。</p>
       </div>
       <div class="rounded-lg bg-white px-3 py-1.5">
         <CountdownText :deadline="order.paymentDeadline" large />
@@ -194,18 +194,18 @@ onMounted(load)
       <aside class="space-y-4 lg:col-span-4">
         <section class="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-900">支付与履约操作</h3>
-            <StatusPill text="钱包担保" tone="success" />
+            <h3 class="text-sm font-bold text-slate-900">订单操作</h3>
+            <StatusPill text="担保交易" tone="success" />
           </div>
           <div class="rounded-lg bg-slate-50 p-3.5 text-xs">
-            <span class="text-slate-500">当前钱包可用余额</span>
+            <span class="text-slate-500">当前账户可用余额</span>
             <p class="mt-1 font-mono text-lg font-bold text-slate-900 tabular-nums">
               {{ wallet ? formatMoney(wallet.availableBalance) : '—' }}
             </p>
           </div>
 
-          <button v-if="isBuyer && isPendingPayment" type="button" :disabled="acting" class="w-full rounded-xl bg-red-600 py-2.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50" @click="pay">
-            {{ acting ? '支付中…' : `确认使用钱包付款 (${formatMoney(order.amount)})` }}
+          <button v-if="isBuyer && isPendingPayment" type="button" :disabled="acting" class="w-full rounded-full bg-red-600 py-2.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50" @click="pay">
+            {{ acting ? '支付中…' : `确认付款 (${formatMoney(order.amount)})` }}
           </button>
           <button v-else-if="isBuyer && isShipped" type="button" :disabled="acting" class="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-slate-800" @click="confirmReceipt">
             <PackageCheck :size="15" /> 确认收货

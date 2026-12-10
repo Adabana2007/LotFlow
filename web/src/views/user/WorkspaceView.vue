@@ -40,9 +40,9 @@ const error = ref('')
 
 const todoTypeLabels: Record<string, string> = {
   ORDER_PAYMENT: '待付款',
-  SELLER_DECISION: '流拍处置',
+  SELLER_DECISION: '未拍出处理',
   SELLER_SHIPMENT: '待发货',
-  LISTING_CHANGES: '需修改',
+  LISTING_CHANGES: '待补充修改',
 }
 
 const pendingOrderCount = computed(() =>
@@ -53,15 +53,15 @@ const metrics = computed(() => [
   {
     label: '可用余额',
     value: wallet.value ? formatMoney(wallet.value.availableBalance) : '—',
-    note: `冻结 ${wallet.value ? formatMoney(wallet.value.frozenBalance) : '—'}`,
+    note: `保证金及冻结 ${wallet.value ? formatMoney(wallet.value.frozenBalance) : '—'}`,
   },
-  { label: '待处理事项', value: String(todos.value.length), note: '按真实截止时间排序' },
+  { label: '待处理提醒', value: String(todos.value.length), note: '按截止时间优先展示' },
   {
-    label: '我的拍品',
+    label: '我发布的',
     value: String(listings.value.length),
-    note: `${listings.value.filter((i) => ['AUCTION_LIVE', 'SECKILL', 'SHOP'].includes(i.status)).length} 件在售`,
+    note: `${listings.value.filter((i) => ['AUCTION_LIVE', 'SECKILL', 'SHOP'].includes(i.status)).length} 件在售中`,
   },
-  { label: '待付款订单', value: String(pendingOrderCount.value), note: '含第二顺位付款窗口' },
+  { label: '待付款订单', value: String(pendingOrderCount.value), note: '请及时完成支付' },
 ])
 
 async function load(): Promise<void> {
@@ -99,22 +99,21 @@ onMounted(load)
 <template>
   <div class="space-y-6">
     <PageHeading
-      eyebrow="WORKSPACE"
-      :title="`${auth.displayName}，交易工作台`"
-      description="个人资金、待办履约、在售拍品与 AI 助手入口统一聚合。"
+      :title="`你好，${auth.displayName}`"
+      description="随时查看账户余额、待处理订单、在售物品与 AI 顾问。"
     >
       <template #actions>
         <RouterLink
           to="/assistant"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors hover:border-slate-900"
+          class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition-colors hover:border-slate-900"
         >
-          <Sparkles :size="14" class="text-red-600" /> AI 助手
+          <Sparkles :size="14" class="text-red-600" /> AI 顾问
         </RouterLink>
         <RouterLink
           to="/workspace/publish"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+          class="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
         >
-          <Plus :size="14" /> 发起拍卖
+          <Plus :size="14" /> 发布物品
         </RouterLink>
       </template>
     </PageHeading>
@@ -134,8 +133,8 @@ onMounted(load)
       <section class="rounded-xl border border-slate-200/80 bg-white p-5 lg:col-span-8">
         <div class="mb-4 flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-bold text-slate-900">待办事项</h2>
-            <p class="text-xs text-slate-500">按截止时间优先排列，仅包含需人工响应的真实业务节点</p>
+            <h2 class="text-sm font-bold text-slate-900">待处理提醒</h2>
+            <p class="text-xs text-slate-500">待付款、待发货与商品处理提醒会按截止时间优先展示</p>
           </div>
           <StatusPill :text="todos.length ? `${todos.length} 项待办` : '已清空'" :tone="todos.length ? 'warning' : 'success'" />
         </div>
@@ -168,34 +167,34 @@ onMounted(load)
 
         <EmptyState
           v-else
-          title="当前没有需要处理的事项"
-          description="新的待付款订单、待发货提醒、流拍处置或商品修改意见会出现在这里。"
+          title="暂时没有需要处理的提醒"
+          description="新的待付款订单、待发货通知或未拍出转售提醒会显示在这里。"
         />
       </section>
 
-      <aside class="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-900 p-5 text-white lg:col-span-4">
+      <aside class="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-950 p-5 text-white lg:col-span-4">
         <div>
           <div class="flex items-center justify-between">
             <span class="inline-flex items-center gap-1.5 text-sm font-bold">
-              <Bot :size="16" /> AI 智能助手
+              <Bot :size="16" /> AI 交易顾问
             </span>
           </div>
           <p class="mt-3 text-xs leading-relaxed text-slate-300">
-            随时询问保证金与流拍规则、查询个人拍品和钱包余额，或快速发起需本人确认的草稿改价。
+            随时咨询竞拍保证金与转售规则、查询在售物品和账户余额，或让 AI 帮你估算理想售价。
           </p>
         </div>
         <div class="mt-5 space-y-2">
           <RouterLink
             to="/assistant"
-            class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-white py-2 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-100"
+            class="flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-slate-100"
           >
-            打开 AI 助手 <ArrowRight :size="13" />
+            问问 AI 顾问 <ArrowRight :size="13" />
           </RouterLink>
           <RouterLink
             to="/workspace/listings"
-            class="flex w-full items-center justify-center rounded-lg border border-white/20 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10"
+            class="flex w-full items-center justify-center rounded-full border border-white/20 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10"
           >
-            查看单品 AI 经营分析
+            查看单品售价与经营建议
           </RouterLink>
         </div>
       </aside>
@@ -203,9 +202,9 @@ onMounted(load)
 
     <section class="space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-slate-900">我正在拍卖的拍品</h2>
+        <h2 class="text-sm font-bold text-slate-900">正在热拍的物品</h2>
         <RouterLink to="/workspace/listings" class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900">
-          管理全部拍品 <ArrowRight :size="13" />
+          管理全部发布 <ArrowRight :size="13" />
         </RouterLink>
       </div>
       <div v-if="activeLots.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -213,30 +212,30 @@ onMounted(load)
       </div>
       <EmptyState
         v-else
-        :title="error ? '工作台数据读取失败' : '暂无进行中的拍卖'"
-        :description="error || '商品通过审核并排期开拍后会实时显示在这里。'"
+        :title="error ? '数据加载失败' : '暂无正在拍卖的物品'"
+        :description="error || '发布物品并通过审核后，正在竞拍中的商品会展示在这里。'"
         :action-text="error ? '重新加载' : ''"
         @action="load"
       />
     </section>
 
     <div class="grid gap-4 sm:grid-cols-2">
-      <RouterLink to="/wallet" class="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white p-4 transition-colors hover:border-slate-400">
+      <RouterLink to="/wallet" class="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 transition-colors hover:border-slate-400">
         <div class="flex items-center gap-3">
           <WalletCards :size="18" class="text-slate-700" />
           <div>
-            <p class="text-xs font-bold text-slate-900">虚拟钱包与流水</p>
-            <p class="text-[11px] text-slate-500">查看可用/冻结余额、充值及不可变账本</p>
+            <p class="text-xs font-bold text-slate-900">我的余额与账单</p>
+            <p class="text-[11px] text-slate-500">查看可用余额、保证金冻结与收支明细</p>
           </div>
         </div>
         <ArrowRight :size="15" class="text-slate-400" />
       </RouterLink>
-      <RouterLink to="/workspace/listings" class="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white p-4 transition-colors hover:border-slate-400">
+      <RouterLink to="/workspace/listings" class="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 transition-colors hover:border-slate-400">
         <div class="flex items-center gap-3">
           <PackageOpen :size="18" class="text-slate-700" />
           <div>
-            <p class="text-xs font-bold text-slate-900">完整拍品生命周期</p>
-            <p class="text-[11px] text-slate-500">草稿、审核、排期与流拍处置一站管理</p>
+            <p class="text-xs font-bold text-slate-900">我发布的物品</p>
+            <p class="text-[11px] text-slate-500">草稿、审核进度、在售状态与转售管理</p>
           </div>
         </div>
         <ArrowRight :size="15" class="text-slate-400" />

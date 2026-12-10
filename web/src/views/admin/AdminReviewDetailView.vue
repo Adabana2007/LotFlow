@@ -94,7 +94,7 @@ onMounted(load)
           <p class="whitespace-pre-wrap leading-relaxed text-slate-600">{{ listing.description }}</p>
           <dl class="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
             <div class="rounded-lg bg-slate-50 p-3"><dt class="text-slate-400">已披露瑕疵</dt><dd class="mt-1 text-slate-800">{{ listing.defects || '无' }}</dd></div>
-            <div class="rounded-lg bg-slate-50 p-3"><dt class="text-slate-400">价格链</dt><dd class="mt-1 font-mono font-semibold text-slate-900">{{ formatMoney(listing.shopPrice) }} ≤ {{ formatMoney(listing.seckillPrice) }} ≤ {{ formatMoney(listing.startPrice) }}</dd></div>
+            <div class="rounded-lg bg-slate-50 p-3"><dt class="text-slate-400">三渠道定价</dt><dd class="mt-1 font-mono font-semibold text-slate-900">{{ formatMoney(listing.shopPrice) }} ≤ {{ formatMoney(listing.seckillPrice) }} ≤ {{ formatMoney(listing.startPrice) }}</dd></div>
           </dl>
         </section>
 

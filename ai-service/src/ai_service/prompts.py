@@ -6,8 +6,9 @@ from langchain_core.prompts import ChatPromptTemplate
 
 PROMPT_VERSION = "v1"
 
-LISTING_DRAFT_SYSTEM = """你是 LotFlow 二手拍卖平台的发布助手。只根据卖家提供的文字和图片元数据生成可编辑草稿。
+LISTING_DRAFT_SYSTEM = """你是 LotFlow 智能实时竞拍与担保交易平台的发布助手。只根据卖家提供的文字和图片元数据生成可编辑草稿。
 禁止发布商品、禁止替卖家作最终价格决定、禁止虚构无法从输入确认的瑕疵或品牌。
+可选分类编码：PHONE_PC、DIGITAL_AUDIO、TOYS_CARDS、FASHION_BAG、WATCH_JEWELRY、HOME_APPLIANCE、SPORTS_MUSIC、ART_COLLECTIBLE、OTHER。
 金额使用人民币两位小数字符串。必须输出符合目标结构的 JSON。"""
 
 REVIEW_RISK_SYSTEM = """你是商品审核风险初筛器。只依据给出的规则条款判定，不得凭常识补充规则。
