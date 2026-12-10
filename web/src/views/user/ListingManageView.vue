@@ -8,7 +8,13 @@ import StatusPill from '@/components/StatusPill.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { apiRequest, errorMessage } from '@/api/client'
 import type { AiTaskVO, ListingVO, SaleChannelVO, SellerListingImageVO } from '@/types/api'
-import { categoryText, channelText, conditionText, formatFullDate, formatMoney, statusText, toDateTimeLocal } from '@/utils/format'
+import { categoryText, channelText, conditionText, formatFullDate, formatMoney, statusText } from '@/utils/format'
+import {
+  createSchedulePickerGuard,
+  defaultScheduledStart,
+  normalizeScheduleDate,
+  validateScheduledStart,
+} from '@/utils/schedule'
 import { uploadListingImage } from '@/utils/upload'
 
 const route = useRoute()
@@ -27,7 +33,7 @@ const analysisError = ref('')
 const analysisTask = ref<AiTaskVO | null>(null)
 const analysisHistory = ref<AiTaskVO[]>([])
 const fileInput = ref<HTMLInputElement | null>(null)
-const scheduleTime = ref('')
+const scheduleTime = ref<Date | null>(defaultScheduledStart())
 
 interface ParsedSellerAnalysis {
   summary: string
@@ -36,15 +42,25 @@ interface ParsedSellerAnalysis {
   suggestedShopPrice?: string | null
 }
 
+/** 清理分析报告中偶发的英文状态枚举或字段括号注释，保持面向普通用户的中文阅读体验。 */
+function cleanAnalysisCopy(text: string): string {
+  return text
+    .replace(/[（(]\s*(?:[A-Z][A-Z0-9_]{2,}|[a-zA-Z][a-zA-Z0-9_]*\s*=\s*[^）)]+)\s*[）)]/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
 function parseAnalysis(raw?: string | null): ParsedSellerAnalysis | null {
   if (!raw || !raw.trim()) return null
   try {
     const obj = JSON.parse(raw) as Partial<ParsedSellerAnalysis>
     if (typeof obj.summary === 'string' && obj.summary.trim()) {
       return {
-        summary: obj.summary.trim(),
+        summary: cleanAnalysisCopy(obj.summary),
         recommendations: Array.isArray(obj.recommendations)
-          ? obj.recommendations.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+          ? obj.recommendations
+              .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+              .map(cleanAnalysisCopy)
           : [],
         suggestedSeckillPrice: obj.suggestedSeckillPrice ?? null,
         suggestedShopPrice: obj.suggestedShopPrice ?? null,
@@ -53,7 +69,7 @@ function parseAnalysis(raw?: string | null): ParsedSellerAnalysis | null {
   } catch {
     // 非 JSON 历史文本直接按摘要展示
   }
-  return { summary: raw.trim(), recommendations: [] }
+  return { summary: cleanAnalysisCopy(raw), recommendations: [] }
 }
 
 const parsedAnalysis = computed(() => parseAnalysis(analysisTask.value?.outputSummary))
@@ -68,10 +84,13 @@ const form = reactive({
   seckillPrice: '',
   shopPrice: '',
   durationHours: 24,
-  scheduledStart: '',
+  scheduledStart: defaultScheduledStart() as Date | null,
   autoDowngrade: true,
   chatEnabled: true,
 })
+
+const draftSchedulePicker = createSchedulePickerGuard(() => form.scheduledStart)
+const activateSchedulePicker = createSchedulePickerGuard(() => scheduleTime.value)
 
 const editable = computed(() => Boolean(listing.value && ['DRAFT', 'CHANGES_REQUIRED'].includes(listing.value.status)))
 const canSchedule = computed(() => listing.value?.status === 'APPROVED')
@@ -86,7 +105,8 @@ function populate(detail: ListingVO): void {
   form.seckillPrice = detail.seckillPrice || ''
   form.shopPrice = detail.shopPrice || ''
   form.durationHours = detail.durationHours
-  form.scheduledStart = toDateTimeLocal(new Date(detail.scheduledStart))
+  const parsedDate = normalizeScheduleDate(detail.scheduledStart)
+  form.scheduledStart = parsedDate && !validateScheduledStart(parsedDate) ? parsedDate : defaultScheduledStart()
   scheduleTime.value = form.scheduledStart
   form.autoDowngrade = detail.autoDowngrade
 }
@@ -125,6 +145,11 @@ async function load(): Promise<void> {
 
 async function save(): Promise<void> {
   if (!listing.value || !editable.value || saving.value) return
+  const scheduleError = validateScheduledStart(form.scheduledStart)
+  if (scheduleError) {
+    ElMessage.warning(scheduleError)
+    return
+  }
   saving.value = true
   try {
     await apiRequest<void>(`/listings/${listing.value.id}`, {
@@ -138,7 +163,7 @@ async function save(): Promise<void> {
         defects: form.defects.trim(),
         startPrice: form.startPrice,
         durationHours: form.durationHours,
-        scheduledStart: new Date(form.scheduledStart).toISOString(),
+        scheduledStart: normalizeScheduleDate(form.scheduledStart)?.toISOString(),
         autoDowngrade: form.autoDowngrade,
         seckillPrice: form.autoDowngrade ? form.seckillPrice : null,
         shopPrice: form.autoDowngrade ? form.shopPrice : null,
@@ -193,11 +218,12 @@ async function submitReview(): Promise<void> {
 
 async function scheduleAuction(): Promise<void> {
   if (!listing.value || scheduling.value) return
-  const scheduled = new Date(scheduleTime.value)
-  if (!Number.isFinite(scheduled.getTime()) || scheduled.getTime() <= Date.now()) {
-    ElMessage.warning('请选择晚于当前时间的开拍时间')
+  const scheduleError = validateScheduledStart(scheduleTime.value)
+  if (scheduleError) {
+    ElMessage.warning(scheduleError)
     return
   }
+  const scheduled = normalizeScheduleDate(scheduleTime.value)!
   scheduling.value = true
   try {
     const res = await apiRequest<{ auctionId: string }>(`/listings/${listing.value.id}/auction-schedules`, {
@@ -320,6 +346,23 @@ onMounted(load)
             <input v-model="form.shopPrice" :disabled="!editable || !form.autoDowngrade" class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm disabled:bg-slate-50" />
           </div>
         </div>
+        <div v-if="editable">
+          <label class="mb-1 block text-xs font-semibold text-slate-700">计划开拍时间</label>
+          <el-date-picker
+            v-model="form.scheduledStart"
+            type="datetime"
+            format="YYYY-MM-DD HH:mm"
+            placeholder="选择开拍日期与时间"
+            :clearable="false"
+            :editable="false"
+            :show-now="false"
+            :disabled-date="draftSchedulePicker.disabledDate"
+            :disabled-hours="draftSchedulePicker.disabledHours"
+            :disabled-minutes="draftSchedulePicker.disabledMinutes"
+            class="!w-full"
+          />
+          <p class="mt-1 text-[11px] text-slate-400">最早可选当前时间 30 分钟后，最晚支持提前 7 天开拍</p>
+        </div>
         <button v-if="editable" type="button" :disabled="saving" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50" @click="save">
           {{ saving ? '保存中…' : '保存变更' }}
         </button>
@@ -358,8 +401,20 @@ onMounted(load)
             老卖家低风险商品通过后将按计划时间自动排期上架；新卖家前 3 件由平台人工复核。
           </p>
           <template v-if="canSchedule">
-            <p class="text-xs text-slate-500">审核已通过，确认开拍时间后自动冻结卖家保证金并创建场次。</p>
-            <input v-model="scheduleTime" type="datetime-local" class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-xs" />
+            <p class="text-xs text-slate-500">审核已通过，确认开拍时间后自动冻结卖家保证金并创建场次（最早可选 30 分钟后）。</p>
+            <el-date-picker
+              v-model="scheduleTime"
+              type="datetime"
+              format="YYYY-MM-DD HH:mm"
+              placeholder="选择开拍日期与时间"
+              :clearable="false"
+              :editable="false"
+              :show-now="false"
+              :disabled-date="activateSchedulePicker.disabledDate"
+              :disabled-hours="activateSchedulePicker.disabledHours"
+              :disabled-minutes="activateSchedulePicker.disabledMinutes"
+              class="!w-full"
+            />
             <button type="button" :disabled="scheduling" class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-slate-800" @click="scheduleAuction">
               <CalendarClock :size="14" /> {{ scheduling ? '排期中…' : '确认拍卖排期' }}
             </button>

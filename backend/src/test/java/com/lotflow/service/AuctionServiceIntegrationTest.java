@@ -135,6 +135,34 @@ class AuctionServiceIntegrationTest extends IntegrationTestSupport {
         assertThat(wallet.getFrozenBalance()).isEqualByComparingTo(Money.buyerDeposit(new BigDecimal("510.00")));
     }
 
+    @Test
+    @DisplayName("当前最高出价者不能连续自己加价，需等其他买家超越后才可再次出价")
+    void highestBidderCannotSelfOutbid() {
+        long sellerId = createUserWithWallet("卖家C", new BigDecimal("2000.00"));
+        long buyerA = createUserWithWallet("买家A", new BigDecimal("5000.00"));
+        long buyerB = createUserWithWallet("买家B", new BigDecimal("5000.00"));
+        ListingDO listing = insertListing(sellerId, ListingStatus.AUCTION_LIVE,
+                new BigDecimal("1000.00"), new BigDecimal("900.00"), new BigDecimal("800.00"));
+        OffsetDateTime now = databaseTimeMapper.now();
+        AuctionDO auction = insertLiveAuction(listing.getId(), sellerId, new BigDecimal("1000.00"),
+                now.minusMinutes(10), now.plusHours(2));
+
+        auctionService.placeBid(buyerA, auction.getId(), new PlaceBidDTO("1050.00"),
+                "self-bid-1-" + UUID.randomUUID());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                auctionService.placeBid(buyerA, auction.getId(), new PlaceBidDTO("1100.00"),
+                        "self-bid-2-" + UUID.randomUUID()))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("最高出价者");
+
+        auctionService.placeBid(buyerB, auction.getId(), new PlaceBidDTO("1100.00"),
+                "other-bid-" + UUID.randomUUID());
+        BidVO secondBidFromA = auctionService.placeBid(buyerA, auction.getId(), new PlaceBidDTO("1150.00"),
+                "self-bid-3-" + UUID.randomUUID());
+        assertThat(secondBidFromA.amount()).isEqualTo("1150.00");
+    }
+
     private AuctionDO insertLiveAuction(long listingId, long sellerId, BigDecimal startPrice,
                                         OffsetDateTime startTime, OffsetDateTime endTime) {
         AuctionDO auction = new AuctionDO();

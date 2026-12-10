@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { MessageCircle, Search, Send, ShieldAlert, Wifi, WifiOff } from 'lucide-vue-next'
+import { MessageCircle, Search, Send, ShieldAlert } from 'lucide-vue-next'
 import PageHeading from '@/components/PageHeading.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import { apiRequest, errorMessage } from '@/api/client'
@@ -29,9 +29,6 @@ const realtime = useRealtime({
   onConnect: () => {
     subscribeAll()
     if (selectedId.value) void loadMessages(selectedId.value, true)
-  },
-  onError: (msg) => {
-    messageError.value = msg
   },
 })
 
@@ -192,15 +189,7 @@ onMounted(async () => {
     <PageHeading
       title="私信消息"
       description="与买家或卖家实时沟通物品细节，聊天记录安全保存，切勿轻信站外转账。"
-    >
-      <template #actions>
-        <StatusPill
-          :text="realtime.connected.value ? '实时在线' : '连接同步中'"
-          :tone="realtime.connected.value ? 'success' : 'warning'"
-          dot
-        />
-      </template>
-    </PageHeading>
+    />
 
     <div class="grid h-[620px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white lg:grid-cols-12">
       <!-- 会话列表 -->
@@ -215,11 +204,7 @@ onMounted(async () => {
             />
           </label>
           <div class="mt-2 flex items-center justify-between px-1 text-[11px] text-slate-500">
-            <span class="inline-flex items-center gap-1">
-              <Wifi v-if="realtime.connected.value" :size="12" class="text-emerald-600" />
-              <WifiOff v-else :size="12" class="text-amber-600" />
-              {{ realtime.connected.value ? '实时在线' : '重连中' }}
-            </span>
+            <span>共 {{ visibleConversations.length }} 个会话</span>
             <strong class="font-mono text-slate-800">{{ totalUnread }} 条未读</strong>
           </div>
         </div>

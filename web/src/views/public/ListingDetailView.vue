@@ -7,11 +7,9 @@ import {
   Clock,
   Gavel,
   MessagesSquare,
-  Radio,
   ShieldCheck,
   Sparkles,
   Wallet,
-  WifiOff,
   Zap,
 } from 'lucide-vue-next'
 import ProductArtwork from '@/components/ProductArtwork.vue'
@@ -60,11 +58,7 @@ const activeImageIndex = ref(0)
 const failedImages = ref<Record<string, boolean>>({})
 
 let unsubscribeAuction: (() => void) | null = null
-const realtime = useRealtime({
-  onError: (msg) => {
-    ElMessage.warning(msg)
-  },
-})
+const realtime = useRealtime()
 
 const listingId = computed(() => String(route.params.id))
 const lot = computed<MarketLot | null>(() =>
@@ -84,7 +78,9 @@ const savedAmount = computed(() =>
 const deadline = computed(() => auction.value?.endTime || null)
 const canBid = computed(() => channel.value === 'auction' && listing.value?.status === 'AUCTION_LIVE' && Boolean(auction.value))
 const canPurchase = computed(() => listing.value?.status === channel.value.toUpperCase())
+const isOwnListing = computed(() => Boolean(auth.user?.id && listing.value?.sellerId === auth.user.id))
 const isLeading = computed(() => Boolean(auth.user?.id && auction.value?.highestBidderId === auth.user.id))
+const canPlaceBidNow = computed(() => canBid.value && !isLeading.value && !isOwnListing.value)
 const sellerName = computed(() => listing.value?.sellerName || '实名卖家')
 const sellerCreditLabel = computed(() => creditLevelText(listing.value?.sellerCreditScore))
 
@@ -212,6 +208,14 @@ async function placeBid(): Promise<void> {
   if (!requireLogin() || acting.value) return
   if (!auction.value || !canBid.value) {
     ElMessage.warning('当前拍卖不在可出价状态')
+    return
+  }
+  if (isLeading.value) {
+    ElMessage.info('你已是当前最高出价，无需重复加价')
+    return
+  }
+  if (isOwnListing.value) {
+    ElMessage.warning('不能参与竞拍自己发布的商品')
     return
   }
   acting.value = true
@@ -402,18 +406,6 @@ onMounted(load)
                 {{ auction.bidCount }} 次
               </span>
             </div>
-            <span
-              v-if="realtime.connected.value"
-              class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700"
-            >
-              <Radio :size="13" class="animate-pulse" /> 实时更新中
-            </span>
-            <span v-else-if="!auth.isAuthenticated" class="text-xs text-slate-400">
-              登录后实时同步最新出价
-            </span>
-            <span v-else class="inline-flex items-center gap-1 text-xs text-amber-600">
-              <WifiOff :size="13" /> 重连中
-            </span>
           </div>
 
           <div v-if="recentBids.length" class="divide-y divide-slate-100">
@@ -525,7 +517,8 @@ onMounted(load)
                   id="bid-amount-input"
                   v-model="bidAmount"
                   inputmode="decimal"
-                  class="h-12 w-full rounded-xl border border-slate-300 bg-white pr-4 pl-8 font-mono text-lg font-bold text-slate-900 tabular-nums outline-none transition-colors focus:border-red-600"
+                  :disabled="!canPlaceBidNow"
+                  class="h-12 w-full rounded-xl border border-slate-300 bg-white pr-4 pl-8 font-mono text-lg font-bold text-slate-900 tabular-nums outline-none transition-colors focus:border-red-600 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                 />
               </div>
 
@@ -534,7 +527,8 @@ onMounted(load)
                   v-for="opt in quickBidOptions"
                   :key="opt.label"
                   type="button"
-                  class="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-center transition-colors hover:border-slate-900 hover:bg-white"
+                  :disabled="!canPlaceBidNow"
+                  class="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-center transition-colors hover:border-slate-900 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-200"
                   @click="bidAmount = opt.amount"
                 >
                   <span class="block text-[10px] text-slate-500">{{ opt.label }}</span>
@@ -549,12 +543,27 @@ onMounted(load)
 
               <button
                 type="button"
-                :disabled="acting || !canBid"
-                class="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-red-600 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-400"
+                :disabled="acting || !canPlaceBidNow"
+                class="flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-bold transition-colors"
+                :class="
+                  isLeading
+                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                    : 'bg-red-600 text-white hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-400'
+                "
                 @click="placeBid"
               >
                 <Gavel :size="16" />
-                {{ acting ? '出价提交中…' : canBid ? '立即出价' : '当前暂不可出价' }}
+                {{
+                  acting
+                    ? '出价提交中…'
+                    : isLeading
+                      ? '你已是当前最高出价，等待其他买家出价'
+                      : isOwnListing
+                        ? '这是你发布的商品'
+                        : canBid
+                          ? '立即出价'
+                          : '当前暂不可出价'
+                }}
               </button>
             </div>
           </template>

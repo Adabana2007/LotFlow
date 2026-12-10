@@ -70,10 +70,10 @@ public class ListingServiceImpl implements ListingService {
         BigDecimal startPrice = parseMoney(request.startPrice());
         validateCodes(request.categoryCode(), request.conditionCode());
         OffsetDateTime now = timeMapper.now();
-        if (startPrice.signum() <= 0 || request.scheduledStart().isBefore(now)) {
-            // 价格和时间在进入草稿前校验，避免非法底价在后续自动降级时才暴露。
-            throw new BusinessException(ResultCode.INVALID_ARGUMENT, "起拍价必须大于零且开拍时间不能早于当前时间");
+        if (startPrice.signum() <= 0) {
+            throw new BusinessException(ResultCode.INVALID_ARGUMENT, "起拍价必须大于零");
         }
+        validateScheduledStart(request.scheduledStart(), now);
         BigDecimal seckillPrice = parseOptionalMoney(request.seckillPrice());
         BigDecimal shopPrice = parseOptionalMoney(request.shopPrice());
         validateDowngrade(request.autoDowngrade(), startPrice, seckillPrice, shopPrice);
@@ -122,6 +122,7 @@ public class ListingServiceImpl implements ListingService {
         if (startPrice.signum() <= 0) {
             throw new BusinessException(ResultCode.INVALID_ARGUMENT, "起拍价必须大于零");
         }
+        validateScheduledStart(request.scheduledStart(), timeMapper.now());
         BigDecimal seckillPrice = parseOptionalMoney(request.seckillPrice());
         BigDecimal shopPrice = parseOptionalMoney(request.shopPrice());
         validateDowngrade(request.autoDowngrade(), startPrice, seckillPrice, shopPrice);
@@ -290,6 +291,16 @@ public class ListingServiceImpl implements ListingService {
                 || seckillPrice.compareTo(startPrice) > 0) {
             throw new BusinessException(ResultCode.INVALID_ARGUMENT,
                     "自动降级价格必须满足 0 < 商城价 <= 秒杀价 <= 起拍价");
+        }
+    }
+
+    private void validateScheduledStart(OffsetDateTime scheduledStart, OffsetDateTime now) {
+        // 前端限制最早可选 30 分钟后，后端预留 1 分钟提交延迟容差（校验 >= now + 29 分钟）且不超过 7 天。
+        if (scheduledStart == null
+                || scheduledStart.isBefore(now.plusMinutes(29))
+                || scheduledStart.isAfter(now.plusDays(7))) {
+            throw new BusinessException(ResultCode.INVALID_ARGUMENT,
+                    "计划开拍时间至少需晚于当前时间 30 分钟，且不超过 7 天");
         }
     }
 

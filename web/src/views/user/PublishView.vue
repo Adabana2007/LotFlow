@@ -2,13 +2,19 @@
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Bot, ImagePlus, Sparkles, Trash2, WandSparkles } from 'lucide-vue-next'
+import { Bot, Check, ImagePlus, Sparkles, Trash2, WandSparkles } from 'lucide-vue-next'
 import PageHeading from '@/components/PageHeading.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import { apiRequest, apiRequestWithMeta, errorMessage } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import type { AiTaskVO } from '@/types/api'
-import { ALL_CATEGORIES, statusText, toDateTimeLocal } from '@/utils/format'
+import { ALL_CATEGORIES, categoryText, conditionText, formatMoneyShort, statusText } from '@/utils/format'
+import {
+  createSchedulePickerGuard,
+  defaultScheduledStart,
+  normalizeScheduleDate,
+  validateScheduledStart,
+} from '@/utils/schedule'
 import { uploadListingImage, validateImage } from '@/utils/upload'
 
 interface SelectedImage {
@@ -28,6 +34,73 @@ const aiError = ref('')
 const uploadError = ref('')
 const fileInput = ref<HTMLInputElement | null>(null)
 const selectedImages = ref<SelectedImage[]>([])
+
+interface ParsedListingDraft {
+  title: string
+  description: string
+  categoryCode: string | null
+  conditionCode: string | null
+  defects: string | null
+  suggestedStartPrice: string | null
+  suggestedSeckillPrice: string | null
+  suggestedShopPrice: string | null
+  missingInformation: string[]
+}
+
+const validCategoryCodes = new Set(ALL_CATEGORIES.map((c) => c.code))
+const validConditionCodes = new Set(['NEW', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR', 'FOR_PARTS'])
+
+const parsedDraft = computed<ParsedListingDraft | null>(() => {
+  const raw = aiTask.value?.outputSummary?.trim()
+  if (!raw) return null
+  try {
+    const obj = JSON.parse(raw) as Partial<ParsedListingDraft>
+    if (typeof obj.title === 'string' || typeof obj.description === 'string') {
+      const cat = typeof obj.categoryCode === 'string' && validCategoryCodes.has(obj.categoryCode) ? obj.categoryCode : null
+      const cond = typeof obj.conditionCode === 'string' && validConditionCodes.has(obj.conditionCode) ? obj.conditionCode : null
+      return {
+        title: (obj.title || '').trim(),
+        description: (obj.description || '').trim(),
+        categoryCode: cat,
+        conditionCode: cond,
+        defects: typeof obj.defects === 'string' && obj.defects.trim() ? obj.defects.trim() : null,
+        suggestedStartPrice: typeof obj.suggestedStartPrice === 'string' && obj.suggestedStartPrice.trim() ? obj.suggestedStartPrice.trim() : null,
+        suggestedSeckillPrice: typeof obj.suggestedSeckillPrice === 'string' && obj.suggestedSeckillPrice.trim() ? obj.suggestedSeckillPrice.trim() : null,
+        suggestedShopPrice: typeof obj.suggestedShopPrice === 'string' && obj.suggestedShopPrice.trim() ? obj.suggestedShopPrice.trim() : null,
+        missingInformation: Array.isArray(obj.missingInformation)
+          ? obj.missingInformation.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).slice(0, 4)
+          : [],
+      }
+    }
+  } catch {
+    // 非 JSON 文本直接作为描述建议展示
+  }
+  return {
+    title: '',
+    description: raw,
+    categoryCode: null,
+    conditionCode: null,
+    defects: null,
+    suggestedStartPrice: null,
+    suggestedSeckillPrice: null,
+    suggestedShopPrice: null,
+    missingInformation: [],
+  }
+})
+
+function applyDraftToForm(): void {
+  const draft = parsedDraft.value
+  if (!draft) return
+  if (draft.title) form.title = draft.title
+  if (draft.description) form.description = draft.description
+  if (draft.categoryCode) form.categoryCode = draft.categoryCode
+  if (draft.conditionCode) form.conditionCode = draft.conditionCode
+  if (draft.defects && !form.defects.trim()) form.defects = draft.defects
+  if (draft.suggestedStartPrice && !form.startPrice.trim()) form.startPrice = draft.suggestedStartPrice
+  if (draft.suggestedSeckillPrice && !form.seckillPrice.trim()) form.seckillPrice = draft.suggestedSeckillPrice
+  if (draft.suggestedShopPrice && !form.shopPrice.trim()) form.shopPrice = draft.suggestedShopPrice
+  ElMessage.success('已填入左侧表单，请按需微调后发布')
+}
 
 const categories = ALL_CATEGORIES
 
@@ -50,11 +123,13 @@ const form = reactive({
   seckillPrice: '',
   shopPrice: '',
   durationHours: 72,
-  scheduledStart: toDateTimeLocal(new Date(Date.now() + 24 * 60 * 60_000)),
+  scheduledStart: defaultScheduledStart() as Date | null,
   autoDowngrade: true,
   chatEnabled: true,
   sellerDescription: '',
 })
+
+const schedulePicker = createSchedulePickerGuard(() => form.scheduledStart)
 
 const priceSummary = computed(() => `${form.shopPrice || '—'} ≤ ${form.seckillPrice || '—'} ≤ ${form.startPrice || '—'}`)
 
@@ -90,9 +165,9 @@ function validate(): boolean {
     ElMessage.warning('价格必须满足 0 < 商城价 ≤ 秒杀价 ≤ 起拍价')
     return false
   }
-  const scheduled = new Date(form.scheduledStart).getTime()
-  if (!Number.isFinite(scheduled) || scheduled <= Date.now()) {
-    ElMessage.warning('计划开拍时间必须晚于当前时间')
+  const scheduleError = validateScheduledStart(form.scheduledStart)
+  if (scheduleError) {
+    ElMessage.warning(scheduleError)
     return false
   }
   return true
@@ -175,7 +250,7 @@ async function createDraft(): Promise<string | null> {
         defects: form.defects.trim(),
         startPrice: form.startPrice,
         durationHours: form.durationHours,
-        scheduledStart: new Date(form.scheduledStart).toISOString(),
+        scheduledStart: normalizeScheduleDate(form.scheduledStart)?.toISOString(),
         autoDowngrade: form.autoDowngrade,
         seckillPrice: form.seckillPrice || null,
         shopPrice: form.shopPrice || null,
@@ -329,7 +404,20 @@ onBeforeUnmount(() => {
           </div>
           <div>
             <label class="mb-1 block text-xs font-semibold text-slate-700">计划开拍时间</label>
-            <input v-model="form.scheduledStart" type="datetime-local" class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm outline-none focus:border-slate-900" />
+            <el-date-picker
+              v-model="form.scheduledStart"
+              type="datetime"
+              format="YYYY-MM-DD HH:mm"
+              placeholder="选择开拍日期与时间"
+              :clearable="false"
+              :editable="false"
+              :show-now="false"
+              :disabled-date="schedulePicker.disabledDate"
+              :disabled-hours="schedulePicker.disabledHours"
+              :disabled-minutes="schedulePicker.disabledMinutes"
+              class="!w-full"
+            />
+            <p class="mt-1 text-[11px] text-slate-400">最早可选当前时间 30 分钟后，最晚支持提前 7 天开拍</p>
           </div>
         </div>
 
@@ -398,13 +486,70 @@ onBeforeUnmount(() => {
           <WandSparkles :size="14" /> {{ generating ? '生成中…' : '帮我写描述与定价参考' }}
         </button>
 
-        <div v-if="aiTask" class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
-          <StatusPill :text="statusText(aiTask.status)" :tone="aiTask.status === 'SUCCEEDED' ? 'success' : 'warning'" />
-          <p class="whitespace-pre-wrap leading-relaxed text-slate-700">{{ aiTask.outputSummary || '正在排队生成，请稍候…' }}</p>
+        <div v-if="aiTask" class="space-y-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <StatusPill :text="statusText(aiTask.status)" :tone="aiTask.status === 'SUCCEEDED' ? 'success' : 'warning'" />
+            <button
+              v-if="parsedDraft && aiTask.status === 'SUCCEEDED'"
+              type="button"
+              class="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-red-600"
+              @click="applyDraftToForm"
+            >
+              <Check :size="12" /> 一键填入左侧表单
+            </button>
+          </div>
+
+          <template v-if="parsedDraft">
+            <div v-if="parsedDraft.title" class="space-y-1">
+              <span class="block text-[11px] font-medium text-slate-400">推荐标题</span>
+              <p class="break-words text-sm font-bold text-slate-900">{{ parsedDraft.title }}</p>
+            </div>
+
+            <div v-if="parsedDraft.categoryCode || parsedDraft.conditionCode" class="flex flex-wrap gap-1.5">
+              <span v-if="parsedDraft.categoryCode" class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200">
+                分类：{{ categoryText(parsedDraft.categoryCode) }}
+              </span>
+              <span v-if="parsedDraft.conditionCode" class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200">
+                成色：{{ conditionText(parsedDraft.conditionCode) }}
+              </span>
+            </div>
+
+            <div v-if="parsedDraft.description" class="space-y-1">
+              <span class="block text-[11px] font-medium text-slate-400">推荐描述</span>
+              <p class="break-words whitespace-pre-wrap leading-relaxed text-slate-700">{{ parsedDraft.description }}</p>
+            </div>
+
+            <div
+              v-if="parsedDraft.suggestedStartPrice || parsedDraft.suggestedSeckillPrice || parsedDraft.suggestedShopPrice"
+              class="grid grid-cols-3 gap-2 rounded-lg bg-white p-2.5 ring-1 ring-slate-200/80"
+            >
+              <div>
+                <span class="block text-[10px] text-slate-400">建议起拍</span>
+                <strong class="font-mono text-xs text-slate-900">{{ formatMoneyShort(parsedDraft.suggestedStartPrice) }}</strong>
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-400">建议秒杀</span>
+                <strong class="font-mono text-xs text-slate-900">{{ formatMoneyShort(parsedDraft.suggestedSeckillPrice) }}</strong>
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-400">建议一口价</span>
+                <strong class="font-mono text-xs text-slate-900">{{ formatMoneyShort(parsedDraft.suggestedShopPrice) }}</strong>
+              </div>
+            </div>
+
+            <div v-if="parsedDraft.missingInformation.length" class="space-y-1 border-t border-slate-200/80 pt-2.5">
+              <span class="block text-[11px] font-semibold text-slate-600">补充这些信息会更好卖：</span>
+              <ul class="list-disc space-y-1 pl-4 text-[11px] text-slate-500">
+                <li v-for="(tip, idx) in parsedDraft.missingInformation" :key="idx" class="break-words">{{ tip }}</li>
+              </ul>
+            </div>
+          </template>
+
+          <p v-else class="leading-relaxed text-slate-500">正在帮你整理文案和建议，请稍候…</p>
         </div>
         <p v-if="aiError" class="rounded-lg bg-red-50 p-3 text-xs text-red-700">{{ aiError }}</p>
         <p class="text-[11px] leading-relaxed text-slate-400">
-          AI 仅生成结构化整理建议与遗漏项提醒，不会自动替你提交表单或定价。
+          AI 会帮你润色标题和详情介绍，填入表单后你仍可自由修改内容与定价。
         </p>
       </aside>
     </div>

@@ -9,11 +9,14 @@ import com.lotflow.entity.ListingDO;
 import com.lotflow.entity.UserDO;
 import com.lotflow.entity.enums.DomainEnums.ListingStatus;
 import com.lotflow.dto.AuctionScheduleDTO;
+import com.lotflow.mapper.DatabaseTimeMapper;
 import com.lotflow.mapper.ListingMapper;
 import com.lotflow.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
 
 /** 审核通过商品的拍卖排期激活。 */
 @Service
@@ -22,6 +25,7 @@ public class AuctionScheduleServiceImpl implements AuctionScheduleService {
 
     private final ListingMapper listingMapper;
     private final UserMapper userMapper;
+    private final DatabaseTimeMapper timeMapper;
     private final AuctionService auctionService;
 
     @Transactional(rollbackFor = Exception.class)
@@ -36,6 +40,13 @@ public class AuctionScheduleServiceImpl implements AuctionScheduleService {
             throw new BusinessException(ResultCode.CONFLICT, "商品当前不能激活拍卖排期");
         }
         if (request != null) {
+            OffsetDateTime now = timeMapper.now();
+            if (request.scheduledStart() == null
+                    || request.scheduledStart().isBefore(now.plusMinutes(29))
+                    || request.scheduledStart().isAfter(now.plusDays(7))) {
+                throw new BusinessException(ResultCode.INVALID_ARGUMENT,
+                        "计划开拍时间至少需晚于当前时间 30 分钟，且不超过 7 天");
+            }
             listing.setScheduledStart(request.scheduledStart());
             listingMapper.updateById(listing);
         }

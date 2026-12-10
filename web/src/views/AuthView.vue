@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowRight, ChevronDown, Eye, EyeOff, ShieldCheck, Store, UserRound } from 'lucide-vue-next'
 import BrandMark from '@/components/BrandMark.vue'
-import { ApiError, errorMessage } from '@/api/client'
+import { errorMessage } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import { DEMO_PERSONAS, switchDemoPersona, type DemoPersona } from '@/utils/demo'
 
@@ -15,8 +15,7 @@ const mode = ref<'login' | 'register'>('login')
 const showPassword = ref(false)
 const submitting = ref(false)
 const switchingDemo = ref<string | null>(null)
-const form = reactive({ phone: '', password: '', nickname: '', otpCode: '' })
-const twoFactorRequired = ref(false)
+const form = reactive({ phone: '', password: '', nickname: '' })
 const formTitle = computed(() => (mode.value === 'login' ? '欢迎回来' : '注册 LotFlow 账号'))
 
 async function submit(): Promise<void> {
@@ -29,14 +28,10 @@ async function submit(): Promise<void> {
     ElMessage.warning('密码至少 8 位')
     return
   }
-  if (mode.value === 'login' && twoFactorRequired.value && !/^\d{6}$/.test(form.otpCode)) {
-    ElMessage.warning('请输入 6 位动态验证码')
-    return
-  }
   submitting.value = true
   try {
     if (mode.value === 'login') {
-      await auth.login(form.phone, form.password, form.otpCode)
+      await auth.login(form.phone, form.password)
     } else {
       await auth.register(form.phone, form.password, form.nickname.trim() || `用户${form.phone.slice(-4)}`)
     }
@@ -44,11 +39,6 @@ async function submit(): Promise<void> {
     const redirect = String(route.query.redirect || '/')
     await router.push(redirect)
   } catch (error) {
-    if (mode.value === 'login' && error instanceof ApiError && error.problem.code === 'TWO_FACTOR_REQUIRED') {
-      twoFactorRequired.value = true
-      ElMessage.info('请输入身份验证器中的 6 位动态验证码')
-      return
-    }
     ElMessage.error(errorMessage(error))
   } finally {
     submitting.value = false
@@ -152,19 +142,6 @@ async function loginDemo(persona: DemoPersona): Promise<void> {
                 <Eye v-else :size="16" />
               </button>
             </div>
-          </div>
-
-          <div v-if="mode === 'login' && twoFactorRequired">
-            <label class="mb-1.5 block text-xs font-medium text-slate-700" for="auth-otp">动态验证码</label>
-            <input
-              id="auth-otp"
-              v-model="form.otpCode"
-              autocomplete="one-time-code"
-              inputmode="numeric"
-              maxlength="6"
-              placeholder="身份验证器 6 位数字"
-              class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none transition-colors focus:border-slate-900"
-            />
           </div>
 
           <button

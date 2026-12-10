@@ -164,6 +164,10 @@ public class AuctionServiceImpl implements AuctionService {
             // 自买自卖会伪造成交和信用，因此在锁定拍卖后直接拒绝卖家账号出价。
             throw new BusinessException(ResultCode.BUSINESS_RULE_VIOLATION, "卖家不能竞拍自己的商品");
         }
+        if (Long.valueOf(bidderId).equals(auction.getHighestBidderId())) {
+            // 当前最高出价者不能继续加价抬高自己的成交价，须等待其他竞买人出价超越后才可再次出价。
+            throw new BusinessException(ResultCode.BUSINESS_RULE_VIOLATION, "您已是当前最高出价者，无需重复加价");
+        }
         var bidder = userMapper.selectById(bidderId);
         if (bidder == null || bidder.getCreditScore() < 40) {
             // 信用分低于 40 是平台交易限制：出价入口必须校验当前信用，不能只依赖前端提示。

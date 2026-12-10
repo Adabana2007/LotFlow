@@ -2,14 +2,14 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Bell, Camera, Check, Copy, KeyRound, Laptop, LogOut, Trash2, UserRound } from 'lucide-vue-next'
+import { Camera, KeyRound, Laptop, LogOut, Trash2, UserRound } from 'lucide-vue-next'
 import PageHeading from '@/components/PageHeading.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import { apiRequest, errorMessage } from '@/api/client'
 import { readSession } from '@/api/session'
 import { useAuthStore } from '@/stores/auth'
-import type { TotpSetupVO, UserSessionVO } from '@/types/api'
-import { formatFullDate } from '@/utils/format'
+import type { UserSessionVO } from '@/types/api'
+import { creditLevelText, formatFullDate } from '@/utils/format'
 import { uploadAvatar } from '@/utils/upload'
 
 const auth = useAuthStore()
@@ -17,20 +17,14 @@ const router = useRouter()
 const saving = ref(false)
 const uploadingAvatar = ref(false)
 const sessionsLoading = ref(false)
-const activeTab = ref<'profile' | 'security' | 'notifications'>('profile')
+const activeTab = ref<'profile' | 'security'>('profile')
 const displayName = ref('')
 const chatEnabled = ref(false)
 const avatarVersion = ref(Date.now())
 const fileInput = ref<HTMLInputElement | null>(null)
 const sessions = ref<UserSessionVO[]>([])
 const passwordVisible = ref(false)
-const setupVisible = ref(false)
-const disableVisible = ref(false)
-const totpSetup = ref<TotpSetupVO | null>(null)
 const passwordForm = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
-const totpCode = ref('')
-const disableForm = reactive({ password: '', code: '' })
-const notifications = reactive({ auctionEnding: true, orderPayment: true, messages: true })
 
 const display = computed(() => auth.user)
 const avatarUrl = computed(() => (display.value?.avatarUrl ? `${display.value.avatarUrl}?v=${avatarVersion.value}` : null))
@@ -39,9 +33,6 @@ const currentSessionId = computed(() => readSession()?.sessionId || '')
 function syncUser(): void {
   displayName.value = auth.user?.displayName || ''
   chatEnabled.value = auth.user?.chatEnabled || false
-  notifications.auctionEnding = auth.user?.notifyAuctionEnding ?? true
-  notifications.orderPayment = auth.user?.notifyOrderPayment ?? true
-  notifications.messages = auth.user?.notifyMessages ?? true
 }
 
 async function saveProfile(): Promise<void> {
@@ -51,7 +42,7 @@ async function saveProfile(): Promise<void> {
     await apiRequest<void>('/users/me', { method: 'PATCH', body: JSON.stringify({ displayName: displayName.value.trim() }) })
     await auth.refreshUser()
     syncUser()
-    ElMessage.success('公开资料已保存')
+    ElMessage.success('个人资料已保存')
   } catch (error) {
     ElMessage.error(errorMessage(error))
   } finally {
@@ -83,24 +74,9 @@ async function toggleChat(value: string | number | boolean): Promise<void> {
   try {
     await apiRequest<void>(`/users/me/chat-setting?enabled=${enabled}`, { method: 'PATCH' })
     await auth.refreshUser()
-    ElMessage.success(enabled ? '已允许发起新会话' : '已关闭新会话入口')
+    ElMessage.success(enabled ? '已允许买家向你发送私信' : '已关闭新私信入口')
   } catch (error) {
     chatEnabled.value = !enabled
-    ElMessage.error(errorMessage(error))
-  } finally {
-    saving.value = false
-  }
-}
-
-async function saveNotifications(): Promise<void> {
-  if (saving.value) return
-  saving.value = true
-  try {
-    await apiRequest<void>('/users/me/notifications', { method: 'PUT', body: JSON.stringify(notifications) })
-    await auth.refreshUser()
-    syncUser()
-    ElMessage.success('通知偏好已保存')
-  } catch (error) {
     ElMessage.error(errorMessage(error))
   } finally {
     saving.value = false
@@ -155,65 +131,6 @@ async function changePassword(): Promise<void> {
   }
 }
 
-async function beginTwoFactor(): Promise<void> {
-  saving.value = true
-  try {
-    totpSetup.value = await apiRequest<TotpSetupVO>('/users/me/two-factor/setups', { method: 'POST' })
-    totpCode.value = ''
-    setupVisible.value = true
-  } catch (error) {
-    ElMessage.error(errorMessage(error))
-  } finally {
-    saving.value = false
-  }
-}
-
-async function copySecret(): Promise<void> {
-  if (!totpSetup.value) return
-  try {
-    await navigator.clipboard.writeText(totpSetup.value.secret)
-    ElMessage.success('密钥已复制')
-  } catch {
-    ElMessage.warning('请手动复制密钥')
-  }
-}
-
-async function confirmTwoFactor(): Promise<void> {
-  if (!/^\d{6}$/.test(totpCode.value)) {
-    ElMessage.warning('请输入 6 位动态验证码')
-    return
-  }
-  saving.value = true
-  try {
-    await apiRequest<void>('/users/me/two-factor/confirmations', { method: 'POST', body: JSON.stringify({ code: totpCode.value }) })
-    await auth.refreshUser()
-    setupVisible.value = false
-    ElMessage.success('二次验证已启用')
-  } catch (error) {
-    ElMessage.error(errorMessage(error))
-  } finally {
-    saving.value = false
-  }
-}
-
-async function disableTwoFactor(): Promise<void> {
-  if (!disableForm.password || !/^\d{6}$/.test(disableForm.code)) {
-    ElMessage.warning('请输入密码和 6 位验证码')
-    return
-  }
-  saving.value = true
-  try {
-    await apiRequest<void>('/users/me/two-factor/disable', { method: 'POST', body: JSON.stringify(disableForm) })
-    await auth.refreshUser()
-    disableVisible.value = false
-    ElMessage.success('二次验证已关闭')
-  } catch (error) {
-    ElMessage.error(errorMessage(error))
-  } finally {
-    saving.value = false
-  }
-}
-
 async function logout(): Promise<void> {
   await auth.logout()
   await router.push('/auth')
@@ -228,39 +145,53 @@ onMounted(loadSessions)
 
 <template>
   <div class="space-y-6">
-    <PageHeading eyebrow="SETTINGS" title="账号设置" description="管理个人资料、登录密码、双重验证、设备会话与通知偏好。">
-      <template #actions>
-        <StatusPill :text="display?.twoFactorEnabled ? '双重验证已启用' : '建议开启双重验证'" :tone="display?.twoFactorEnabled ? 'success' : 'warning'" />
-      </template>
-    </PageHeading>
+    <PageHeading title="账号设置" description="管理你的公开资料、登录密码与已登录设备。" />
 
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1">
-        <button type="button" class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium" :class="activeTab === 'profile' ? 'bg-slate-900 text-white' : 'text-slate-600'" @click="activeTab = 'profile'">
-          <UserRound :size="13" /> 资料与隐私
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors"
+          :class="activeTab === 'profile' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+          @click="activeTab = 'profile'"
+        >
+          <UserRound :size="13" /> 个人资料
         </button>
-        <button type="button" class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium" :class="activeTab === 'security' ? 'bg-slate-900 text-white' : 'text-slate-600'" @click="activeTab = 'security'">
-          <KeyRound :size="13" /> 安全与会话
-        </button>
-        <button type="button" class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium" :class="activeTab === 'notifications' ? 'bg-slate-900 text-white' : 'text-slate-600'" @click="activeTab = 'notifications'">
-          <Bell :size="13" /> 通知偏好
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors"
+          :class="activeTab === 'security' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+          @click="activeTab = 'security'"
+        >
+          <KeyRound :size="13" /> 账号安全
         </button>
       </div>
-      <button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50" @click="logout">
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+        @click="logout"
+      >
         <LogOut :size="13" /> 退出登录
       </button>
     </div>
 
     <template v-if="activeTab === 'profile' && display">
-      <section class="space-y-5 rounded-xl border border-slate-200/80 bg-white p-6">
+      <section class="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6">
         <div class="flex items-center gap-4">
           <img v-if="avatarUrl" :src="avatarUrl" alt="头像" class="h-14 w-14 rounded-full border border-slate-200 object-cover" />
-          <span v-else class="flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-lg font-bold text-white">{{ display.displayName.slice(0, 1) }}</span>
+          <span v-else class="flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-lg font-bold text-white">
+            {{ display.displayName.slice(0, 1) }}
+          </span>
           <div class="flex-1">
             <p class="text-sm font-bold text-slate-900">{{ display.displayName }}</p>
-            <p class="font-mono text-xs text-slate-500">UID {{ display.id }} · 信用分 {{ display.creditScore }}</p>
+            <p class="text-xs text-slate-500">{{ creditLevelText(display.creditScore) }} · 信用分 {{ display.creditScore }}</p>
           </div>
-          <button type="button" :disabled="uploadingAvatar" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-900" @click="fileInput?.click()">
+          <button
+            type="button"
+            :disabled="uploadingAvatar"
+            class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-900"
+            @click="fileInput?.click()"
+          >
             <Camera :size="14" /> {{ uploadingAvatar ? '上传中…' : '更换头像' }}
           </button>
           <input ref="fileInput" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" @change="handleAvatar" />
@@ -276,42 +207,41 @@ onMounted(loadSessions)
             <input :value="display.phone" disabled class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-sm text-slate-500" />
           </div>
         </div>
-        <button type="button" :disabled="saving" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800" @click="saveProfile">
+        <button type="button" :disabled="saving" class="rounded-full bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-slate-800" @click="saveProfile">
           保存资料
         </button>
 
         <div class="flex items-center justify-between border-t border-slate-100 pt-4">
           <div>
-            <p class="text-xs font-semibold text-slate-900">允许买家从商品发起新会话</p>
-            <p class="text-[11px] text-slate-500">关闭后不影响已有订单履约沟通。</p>
+            <p class="text-xs font-semibold text-slate-900">允许买家从商品页发起私信</p>
+            <p class="text-[11px] text-slate-500">关闭后不影响已有订单的正常沟通。</p>
           </div>
           <el-switch v-model="chatEnabled" :disabled="saving" @change="toggleChat" />
         </div>
       </section>
     </template>
 
-    <template v-else-if="activeTab === 'security'">
-      <section class="divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-white">
+    <template v-else>
+      <section class="rounded-2xl border border-slate-200/80 bg-white">
         <div class="flex items-center justify-between p-5">
           <div>
             <p class="text-sm font-bold text-slate-900">登录密码</p>
             <p class="text-xs text-slate-500">修改密码后，其他已登录设备需重新登录。</p>
           </div>
-          <button type="button" class="rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-900" @click="passwordVisible = true">修改密码</button>
-        </div>
-        <div class="flex items-center justify-between p-5">
-          <div>
-            <p class="text-sm font-bold text-slate-900">双重验证（身份验证器）</p>
-            <p class="text-xs text-slate-500">{{ display?.twoFactorEnabled ? '已启用登录动态码保护' : '为账户增加 6 位动态验证码保护' }}</p>
-          </div>
-          <button v-if="!display?.twoFactorEnabled" type="button" class="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white" @click="beginTwoFactor">启用双重验证</button>
-          <button v-else type="button" class="rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700" @click="disableVisible = true">关闭双重验证</button>
+          <button
+            type="button"
+            class="rounded-full border border-slate-200 px-4 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-900"
+            @click="passwordVisible = true"
+          >
+            修改密码
+          </button>
         </div>
       </section>
 
-      <section class="rounded-xl border border-slate-200/80 bg-white p-5">
-        <h3 class="mb-3 text-sm font-bold text-slate-900">活跃设备会话</h3>
-        <div class="divide-y divide-slate-100">
+      <section class="rounded-2xl border border-slate-200/80 bg-white p-5">
+        <h3 class="mb-3 text-sm font-bold text-slate-900">已登录设备</h3>
+        <div v-if="sessionsLoading" class="h-16 animate-pulse rounded-lg bg-slate-100" />
+        <div v-else class="divide-y divide-slate-100">
           <div v-for="s in sessions" :key="s.id" class="flex items-center justify-between py-3 text-xs">
             <div class="flex items-center gap-3">
               <Laptop :size="16" class="text-slate-500" />
@@ -329,13 +259,6 @@ onMounted(loadSessions)
       </section>
     </template>
 
-    <section v-else class="space-y-4 rounded-xl border border-slate-200/80 bg-white p-6">
-      <div class="flex items-center justify-between"><div><p class="text-xs font-semibold text-slate-900">拍卖即将结束提醒</p><p class="text-[11px] text-slate-500">仅针对参与出价的拍品</p></div><el-switch v-model="notifications.auctionEnding" /></div>
-      <div class="flex items-center justify-between"><div><p class="text-xs font-semibold text-slate-900">订单付款提醒</p><p class="text-[11px] text-slate-500">临近付款截止时间时提示</p></div><el-switch v-model="notifications.orderPayment" /></div>
-      <div class="flex items-center justify-between"><div><p class="text-xs font-semibold text-slate-900">新消息提醒</p><p class="text-[11px] text-slate-500">收到买卖家站内消息时提示</p></div><el-switch v-model="notifications.messages" /></div>
-      <button type="button" :disabled="saving" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white" @click="saveNotifications">保存偏好</button>
-    </section>
-
     <ElDialog v-model="passwordVisible" title="修改密码" width="440px">
       <div class="space-y-3">
         <input v-model="passwordForm.currentPassword" type="password" placeholder="当前密码" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
@@ -345,32 +268,6 @@ onMounted(loadSessions)
       <template #footer>
         <button type="button" class="mr-2 rounded-lg border border-slate-200 px-4 py-2 text-xs" @click="passwordVisible = false">取消</button>
         <button type="button" :disabled="saving" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white" @click="changePassword">确认修改</button>
-      </template>
-    </ElDialog>
-
-    <ElDialog v-model="setupVisible" title="设置双重验证" width="480px">
-      <div v-if="totpSetup" class="space-y-3 text-xs">
-        <div class="flex items-center justify-between rounded-lg bg-slate-100 px-3 py-2 font-mono">
-          <span class="truncate font-bold text-slate-900">{{ totpSetup.secret }}</span>
-          <button type="button" class="text-slate-600 hover:text-slate-900" @click="copySecret"><Copy :size="14" /></button>
-        </div>
-        <textarea :value="totpSetup.otpauthUri" rows="2" readonly class="w-full rounded-lg border border-slate-200 bg-slate-50 p-2 font-mono text-[11px]" />
-        <input v-model="totpCode" maxlength="6" placeholder="输入验证器显示的 6 位数字" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm" />
-      </div>
-      <template #footer>
-        <button type="button" class="mr-2 rounded-lg border border-slate-200 px-4 py-2 text-xs" @click="setupVisible = false">取消</button>
-        <button type="button" :disabled="saving" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white" @click="confirmTwoFactor"><Check :size="13" />确认启用</button>
-      </template>
-    </ElDialog>
-
-    <ElDialog v-model="disableVisible" title="关闭二次验证" width="440px">
-      <div class="space-y-3">
-        <input v-model="disableForm.password" type="password" placeholder="当前登录密码" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-        <input v-model="disableForm.code" maxlength="6" placeholder="6 位动态验证码" class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm" />
-      </div>
-      <template #footer>
-        <button type="button" class="mr-2 rounded-lg border border-slate-200 px-4 py-2 text-xs" @click="disableVisible = false">取消</button>
-        <button type="button" :disabled="saving" class="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white" @click="disableTwoFactor">确认关闭</button>
       </template>
     </ElDialog>
   </div>
